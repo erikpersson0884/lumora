@@ -37,9 +37,9 @@ const MAP_SIZE = 100;
 const MIN_ROOM_SIZE = 10;
 const LONG_PRESS_MS = 500;
 const ALL_OFF_DOUBLE_PRESS_MS = 400;
-const APPEARANCE_STORAGE_KEY = 'nexa-appearance';
-const FOOTER_VIEW_STORAGE_KEY = 'nexa-footer-views';
-const FOOTER_ORDER_STORAGE_KEY = 'nexa-footer-order';
+const APPEARANCE_STORAGE_KEY = 'lumora-appearance';
+const FOOTER_VIEW_STORAGE_KEY = 'lumora-footer-views';
+const FOOTER_ORDER_STORAGE_KEY = 'lumora-footer-order';
 const LAYOUT_VIEWS = ['list', 'grid', 'map'];
 const FOOTER_VIEWS = [...LAYOUT_VIEWS, 'timers', 'tools'];
 const FOOTER_ORDER_VIEWS = [...FOOTER_VIEWS, 'settings'];
@@ -47,14 +47,14 @@ let footerViews = readFooterViews();
 let footerOrder = readFooterOrder();
 function readView() {
   try {
-    const view = localStorage.getItem('nexa-view');
+    const view = localStorage.getItem('lumora-view');
     return ['grid', 'map'].includes(view) ? view : 'list';
   } catch (_) { return 'list'; }
 }
 
 function readFooterViews() {
   try {
-    const savedViews = JSON.parse(localStorage.getItem('nexa-footer-views'));
+    const savedViews = JSON.parse(localStorage.getItem('lumora-footer-views'));
     if (!Array.isArray(savedViews)) return [...LAYOUT_VIEWS];
     return FOOTER_VIEWS.filter(view => savedViews.includes(view));
   } catch (_) { return [...LAYOUT_VIEWS]; }
@@ -177,7 +177,7 @@ function setupFooterDrag(view, handle) {
 function setView(view, leaveUtilityPage = true) {
   viewMode = ['grid', 'map'].includes(view) ? view : 'list';
   if (leaveUtilityPage && (settingsPage || appearancePage || navigationPage || timersPage || toolsPage)) showUtilityPage(null);
-  try { localStorage.setItem('nexa-view', viewMode); } catch (_) {}
+  try { localStorage.setItem('lumora-view', viewMode); } catch (_) {}
   if (viewMode !== 'map' && mapEditing) cancelMapEditing();
   renderDevices();
   if (viewMode === 'map') refreshMap().catch(error => showToast(error.message));
@@ -217,15 +217,15 @@ function showUtilityPage(page, fromSettings = false) {
 }
 
 function readSystemPalette() {
-  return window.NexaAppearance.readSystemPalette();
+  return window.LumoraAppearance.readSystemPalette();
 }
 
 function paletteForTheme(theme) {
-  return window.NexaAppearance.paletteForTheme(theme, appearance);
+  return window.LumoraAppearance.paletteForTheme(theme, appearance);
 }
 
 function applyAppearance() {
-  window.NexaAppearance.apply(appearance);
+  window.LumoraAppearance.apply(appearance);
 }
 
 function saveAppearance() {
@@ -290,7 +290,7 @@ function syncAppearanceControls() {
 let systemAppearancePalette;
 function initializeAppearance() {
   systemAppearancePalette = readSystemPalette();
-  appearance = window.NexaAppearance.load();
+  appearance = window.LumoraAppearance.load();
   applyAppearance();
   syncAppearanceControls();
 }
@@ -1665,8 +1665,8 @@ function initializeWelcome() {
   }
 
   language.onchange = () => {
-    window.NexaI18n.setLanguage(language.value);
-    preferenceSaved('nexa-language', language.value);
+    window.LumoraI18n.setLanguage(language.value);
+    preferenceSaved('lumora-language', language.value);
   };
   back.onclick = () => { step -= 1; showStep(); };
   skipStep.onclick = () => { step += 1; showStep(); };
@@ -1676,7 +1676,7 @@ function initializeWelcome() {
       if (!preferenceSaved(APPEARANCE_STORAGE_KEY, JSON.stringify(appearance))) return;
     } else if (step === 2) {
       setView(view.value);
-      if (!preferenceSaved('nexa-view', view.value)) return;
+      if (!preferenceSaved('lumora-view', view.value)) return;
     }
     step += 1;
     showStep();

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="nexa_pi_controller/static/brand/nexa-logo.svg" alt="Lumora" width="120">
+  <img src="lumora/static/brand/lumora-logo.svg" alt="Lumora" width="120">
 </p>
 
 <h1 align="center">Lumora</h1>
@@ -123,7 +123,6 @@ Check the labels printed on your module, because the pin order can vary between 
 
 ## Installation
 
-```sh
 Create a `.env` file:
 
 ```env
@@ -137,10 +136,10 @@ Then install and run:
 
 ```sh
 # Clone the repository
-git clone https://github.com/erikpersson0884/nexa-pi-controller.git
+git clone https://github.com/erikpersson0884/lumora.git
 
 # Navigate into the project directory
-cd nexa-pi-controller
+cd lumora
 
 # Install dependencies
 python3 -m pip install -r requirements.txt
@@ -149,10 +148,41 @@ python3 -m pip install -r requirements.txt
 gpiodetect
 
 # Start the app
-python3 -m nexa_pi_controller
+python3 -m lumora
 ```
 
 The app runs on `http://127.0.0.1:8080` by default. For access from other devices, put it behind a TLS-terminating reverse proxy and keep the app listener on loopback. Do not send login credentials or API keys over plain HTTP on an untrusted network. Set `GPIO_CHIP` in `.env` if `gpiodetect` shows a different number than 15.
+
+## Upgrading from Nexa Control
+
+1. Stop the old app and any old Docker stack before starting Lumora. Back up
+   the entire existing data directory, including SQLite WAL files. Keep the
+   same `DATA_DIR` (and, with Docker, the same `./data` bind mount); moving or
+   cloning the repository does not move your data or `.env` automatically.
+2. Start Lumora with `python3 -m lumora` or the updated Compose stack. At
+   startup, existing `nexa_devices.json`, `nexa_state.json`, `nexa_timers.json`,
+   `nexa_rooms.json`, and `nexa_users.sqlite3` are copied to `lumora_*`
+   filenames; the SQLite copy includes committed WAL data.
+   The old files remain as backups. Existing Lumora files always take
+   precedence and are never overwritten. Migration errors stop startup.
+   Do not run both versions against the same directory: changes after
+   migration are not synchronized back to the old files.
+3. Update scripts and service definitions to use `lumora` instead of the old
+   Python module and container names. The local Git remote can be updated with
+   `git remote set-url origin https://github.com/erikpersson0884/lumora.git`.
+   The SonarQube workflow now uses project key `lumora`; update the project
+   and token permissions on your SonarQube server.
+
+Browser preferences are copied on the same origin when the app is opened.
+Existing Lumora preferences win; the old browser values are left in place.
+
+MQTT topics and Home Assistant discovery identifiers have changed from
+`nexa/` and `homeassistant/switch/nexa_*/config` to `lumora/` and
+`homeassistant/switch/lumora_*/config`. Update broker ACLs, automations and
+entity references. Old retained discovery messages are not removed
+automatically; use your broker's management tools to delete the old retained
+discovery and state topics if no other service needs them, then remove any
+obsolete Home Assistant entities.
 
 ## Development with example data
 
@@ -160,7 +190,7 @@ After installing the Python dependencies and configuring `SECRET_KEY`,
 `AUTH_USERNAME`, and `AUTH_PASSWORD` in `.env`, start the development instance:
 
 ```sh
-python3 -m nexa_pi_controller.dev
+python3 -m lumora.dev
 ```
 
 This uses mock GPIO and stores its data and separate account database in
@@ -183,11 +213,13 @@ first seeded. The configured bootstrap administrator can reset their passwords
 if needed. These accounts are only for development; keep the development
 server private.
 
-To seed again, stop the development instance and remove only
-`.dev-data/nexa_devices.json`, `.dev-data/nexa_state.json`,
-`.dev-data/nexa_timers.json`, and `.dev-data/nexa_rooms.json`, then restart it.
-This keeps the development accounts intact. Never point a production instance
-at `.dev-data/`.
+To seed again, stop the development instance and move the following files to a
+backup outside `.dev-data/`:
+`.dev-data/lumora_devices.json`, `.dev-data/lumora_state.json`,
+`.dev-data/lumora_timers.json`, and `.dev-data/lumora_rooms.json`. Also move any
+corresponding legacy `nexa_*.json` files, or they will be migrated again. Restart
+the instance afterward. This keeps the development accounts intact. Never point
+a production instance at `.dev-data/`.
 
 ## Pairing outlets
 
@@ -206,7 +238,7 @@ Create a `.env` file in the project directory for required secrets and local ove
 |---|---|---|
 | `PORT` | `8080` | Port the web UI listens on |
 | `HOST` | `127.0.0.1` | Network interface to bind to. Keep loopback when using a same-host TLS reverse proxy; use `0.0.0.0` only on a trusted isolated network |
-| `DATA_DIR` | project `data/` folder (`/data` in Docker) | Where controller state, map data, and the `nexa_users.sqlite3` account database are stored |
+| `DATA_DIR` | project `data/` folder (`/data` in Docker) | Where controller state, map data, and the `lumora_users.sqlite3` account database are stored |
 | `GPIO_MODE` | `hardware` | Set to `mock` on a development computer without GPIO hardware. Pairing and switching are simulated |
 | `LG_WD` | private temporary directory | Optional lgpio working directory. If set, it must exist, be writable, and be protected from other users; lgpio changes the process working directory to this location |
 | `GPIO_CHIP` | `15` | GPIO chip number for the Pi header (`pinctrl-rp1` on the default setup) |
@@ -237,7 +269,7 @@ republishes discovery and known states after broker disconnection; outlets
 without a known state remain unknown until switched or observed. Renumbering
 an outlet removes its old switch and creates a new one.
 
-The bridge uses the fixed `nexa/` and `homeassistant/switch/nexa_*/` topics;
+The bridge uses the fixed `lumora/` and `homeassistant/switch/lumora_*/` topics;
 run only one Lumora instance per broker with these topics. MQTT commands can
 operate outlets without web authentication, so restrict broker access and topic
 permissions to trusted clients. Connections are unencrypted: use a trusted
@@ -253,7 +285,7 @@ view remain specific to the browser. Existing accounts are not shown the wizard.
 
 On the first launch, Lumora imports `AUTH_USERNAME` and `AUTH_PASSWORD`
 as the initial administrator and stores the password as a hash in
-`nexa_users.sqlite3` under `DATA_DIR`. Keep the account database with the rest
+`lumora_users.sqlite3` under `DATA_DIR`. Keep the account database with the rest
 of the persistent data. After this one-time import, changing those environment
 variables does not change account credentials; administrators can manage users
 from **Settings → Users**.
@@ -301,14 +333,14 @@ Hardware settings can be overridden with environment variables:
 
 | Command | What it does |
 |---|---|
-| `python3 -m nexa_pi_controller` | Start the web UI |
+| `python3 -m lumora` | Start the web UI |
 | `PYTHONPATH=. python3 -m unittest discover -s tests -v` | Run the test suite |
 | `npm test` | Run JavaScript tests and Python tests with a Python coverage report (Node.js 22+) |
 | `npm run test:js` | Run browser-code and service worker tests |
 | `npm run test:js:coverage` | Run JavaScript tests and generate an LCOV report for `app.js` |
 | `npm run test:python` | Run Python tests and print a coverage report |
 | `npm run test:coverage` | Run both test suites, print JavaScript and Python coverage, and generate an LCOV report for `app.js` |
-| `PYTHONPATH=. python3 -m coverage run --source=nexa_pi_controller -m unittest discover -s tests && python3 -m coverage report` | Run tests and print a coverage report |
+| `PYTHONPATH=. python3 -m coverage run --source=lumora -m unittest discover -s tests && python3 -m coverage report` | Run tests and print a coverage report |
 | `docker compose up --build` | Build and start the container |
 | `docker compose logs -f` | Follow the container logs |
 | `docker compose down` | Stop the container |
@@ -335,7 +367,7 @@ npm run test:coverage
 To measure Python coverage, run:
 
 ```sh
-PYTHONPATH=. python3 -m coverage run --source=nexa_pi_controller -m unittest discover -s tests
+PYTHONPATH=. python3 -m coverage run --source=lumora -m unittest discover -s tests
 python3 -m coverage report
 ```
 
@@ -365,7 +397,7 @@ The project can optionally be analyzed with SonarQube. This requires access to y
    npm ci
    npm run test:coverage
    python3 -m coverage xml
-   sonar-scanner -Dsonar.sources=nexa_pi_controller -Dsonar.tests=tests \
+   sonar-scanner -Dsonar.sources=lumora -Dsonar.tests=tests \
      -Dsonar.python.coverage.reportPaths=coverage.xml \
      -Dsonar.javascript.lcov.reportPaths=coverage/lcov.info \
      -Dsonar.exclusions=node_modules/**,coverage/**
@@ -390,7 +422,7 @@ The container's port 8080 is published only on host loopback (`http://127.0.0.1:
 - **GPIO access:** the container gets only the GPIO chip device (`/dev/gpiochip15`) instead of full privileged mode. Update the `devices:` line if `gpiodetect` shows a different number.
 - **Persistence:** `DATA_DIR=/data` is mounted from `./data`, so outlets, timers and states survive rebuilds.
 - **Time zone:** schedules use the container's clock, so set `TZ` in `docker-compose.yml`.
-- **Portainer:** build the image on the Pi (`docker build -t nexa-web:latest .`) and use the compose file as a stack, or deploy the stack from the Git repository.
+- **Portainer:** build the image on the Pi (`docker build -t lumora:latest .`) and use the compose file as a stack, or deploy the stack from the Git repository.
 
 # Troubleshooting
 
@@ -429,21 +461,21 @@ If you want to contribute, follow these steps:
 
 
 <!-- Repo info shields -->
-[last-commit-shield]: https://img.shields.io/github/last-commit/erikpersson0884/nexa-pi-controller/main?style=for-the-badge&cacheSeconds=30
-[last-commit-url]: https://github.com/erikpersson0884/nexa-pi-controller/commits/main
+[last-commit-shield]: https://img.shields.io/github/last-commit/erikpersson0884/lumora/main?style=for-the-badge&cacheSeconds=30
+[last-commit-url]: https://github.com/erikpersson0884/lumora/commits/main
 
-[repo-size-shield]: https://img.shields.io/github/repo-size/erikpersson0884/nexa-pi-controller?style=for-the-badge&cacheSeconds=60
-[repo-size-url]: https://github.com/erikpersson0884/nexa-pi-controller
+[repo-size-shield]: https://img.shields.io/github/repo-size/erikpersson0884/lumora?style=for-the-badge&cacheSeconds=60
+[repo-size-url]: https://github.com/erikpersson0884/lumora
 
 [author-shield]: https://img.shields.io/badge/Author-Erik-purple?style=for-the-badge
 [author-url]: https://github.com/erikpersson0884
 
-[build-shield]: https://img.shields.io/github/actions/workflow/status/erikpersson0884/nexa-pi-controller/build-and-push.yml?branch=main&style=for-the-badge
-[build-url]: https://github.com/erikpersson0884/nexa-pi-controller/actions
+[build-shield]: https://img.shields.io/github/actions/workflow/status/erikpersson0884/lumora/build-and-push.yml?branch=main&style=for-the-badge
+[build-url]: https://github.com/erikpersson0884/lumora/actions
 
 <!-- Test coverage shield (requires a workflow that writes .github/coverage.json to a "coverage" branch) -->
-[coverage-shield]: https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/erikpersson0884/nexa-pi-controller/coverage/.github/coverage.json&style=for-the-badge&v=2
-[coverage-url]: https://github.com/erikpersson0884/nexa-pi-controller/actions
+[coverage-shield]: https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/erikpersson0884/lumora/coverage/.github/coverage.json&style=for-the-badge&v=2
+[coverage-url]: https://github.com/erikpersson0884/lumora/actions
 
 
 

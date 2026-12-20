@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from nexa_pi_controller import storage
+from lumora import storage
 
 
 class StorageTestCase(unittest.TestCase):

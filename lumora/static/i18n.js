@@ -1,4 +1,16 @@
 (() => {
+  try {
+    for (const suffix of ['language', 'appearance', 'view', 'footer-views', 'footer-order']) {
+      const current = `lumora-${suffix}`;
+      const legacy = localStorage.getItem(`nexa-${suffix}`);
+      if (localStorage.getItem(current) === null && legacy !== null) {
+        localStorage.setItem(current, legacy);
+      }
+    }
+  } catch (error) {
+    console.error('Could not migrate browser preferences:', error);
+  }
+
   const translations = {
     'Personalization': 'Anpassning',
     'Appearance': 'Utseende',
@@ -279,7 +291,7 @@
 
   function getLanguage() {
     try {
-      return localStorage.getItem('nexa-language') === 'sv' ? 'sv' : 'en';
+      return localStorage.getItem('lumora-language') === 'sv' ? 'sv' : 'en';
     } catch (_) {
       return 'en';
     }
@@ -436,7 +448,7 @@
   function setLanguage(language) {
     const selected = language === 'sv' ? 'sv' : 'en';
     try {
-      localStorage.setItem('nexa-language', selected);
+      localStorage.setItem('lumora-language', selected);
     } catch (_) {
       // The selected language still applies for this page if storage is unavailable.
     }
@@ -488,5 +500,5 @@
     });
   }
 
-  window.NexaI18n = {applyLanguage, setLanguage, translate: translateValue};
+  window.LumoraI18n = {applyLanguage, setLanguage, translate: translateValue};
 })();

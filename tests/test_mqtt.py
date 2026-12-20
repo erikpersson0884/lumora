@@ -5,7 +5,7 @@ from unittest.mock import Mock, call, patch
 
 from paho.mqtt import client as mqtt
 
-from nexa_pi_controller.mqtt import MqttBridge
+from lumora.mqtt import MqttBridge
 
 
 class MqttBridgeTests(unittest.TestCase):
@@ -24,9 +24,9 @@ class MqttBridgeTests(unittest.TestCase):
     def test_setup_connect_and_reconnect(self):
         self.client.username_pw_set.assert_called_once_with("user", "password")
         self.client.will_set.assert_called_once_with(
-            "nexa/availability", "offline", retain=True
+            "lumora/availability", "offline", retain=True
         )
-        with patch("nexa_pi_controller.mqtt.threading.Thread") as thread:
+        with patch("lumora.mqtt.threading.Thread") as thread:
             self.bridge.start()
         self.client.connect_async.assert_called_once_with("broker", 1883)
         self.client.loop_start.assert_called_once()
@@ -36,22 +36,22 @@ class MqttBridgeTests(unittest.TestCase):
         self.bridge.on_connect(self.client, None, None, reason, None)
         self.assertEqual(self.sync.call_count, 2)
         self.assertEqual(self.client.subscribe.call_count, 2)
-        self.client.subscribe.assert_called_with("nexa/+/set")
-        self.client.publish.assert_called_with("nexa/availability", "online", retain=True)
+        self.client.subscribe.assert_called_with("lumora/+/set")
+        self.client.publish.assert_called_with("lumora/availability", "online", retain=True)
 
     def test_discovery_state_and_removal_are_retained(self):
         self.bridge.publish_device({"unit": 4, "name": "Lamp"})
         topic, payload = self.client.publish.call_args.args
-        self.assertEqual(topic, "homeassistant/switch/nexa_4/config")
+        self.assertEqual(topic, "homeassistant/switch/lumora_4/config")
         self.assertEqual(json.loads(payload), {
             "name": "Lamp",
-            "unique_id": "nexa_4",
-            "command_topic": "nexa/4/set",
-            "state_topic": "nexa/4/state",
-            "availability_topic": "nexa/availability",
+            "unique_id": "lumora_4",
+            "command_topic": "lumora/4/set",
+            "state_topic": "lumora/4/state",
+            "availability_topic": "lumora/availability",
             "payload_on": "ON",
             "payload_off": "OFF",
-            "device": {"identifiers": ["nexa_controller"], "name": "Lumora"},
+            "device": {"identifiers": ["lumora_controller"], "name": "Lumora"},
         })
         self.assertTrue(self.client.publish.call_args.kwargs["retain"])
         self.client.publish.reset_mock()
@@ -60,18 +60,18 @@ class MqttBridgeTests(unittest.TestCase):
         self.bridge.publish_state(4, None)
         self.bridge.remove_device(4)
         self.assertEqual(self.client.publish.call_args_list, [
-            call("nexa/4/state", "ON", retain=True),
-            call("nexa/4/state", "OFF", retain=True),
-            call("nexa/4/state", "", retain=True),
-            call("homeassistant/switch/nexa_4/config", "", retain=True),
-            call("nexa/4/state", "", retain=True),
+            call("lumora/4/state", "ON", retain=True),
+            call("lumora/4/state", "OFF", retain=True),
+            call("lumora/4/state", "", retain=True),
+            call("homeassistant/switch/lumora_4/config", "", retain=True),
+            call("lumora/4/state", "", retain=True),
         ])
 
     def test_commands_are_validated_and_processed_once(self):
         for topic, payload in (
-            ("nexa/4/set", b"ON"), ("nexa/4/set", b"OFF"),
-            ("nexa/04/set", b"ON"), ("nexa/16/set", b"ON"),
-            ("nexa/4/set", b"on"), ("nexa/4/state", b"ON"),
+            ("lumora/4/set", b"ON"), ("lumora/4/set", b"OFF"),
+            ("lumora/04/set", b"ON"), ("lumora/16/set", b"ON"),
+            ("lumora/4/set", b"on"), ("lumora/4/state", b"ON"),
         ):
             self.bridge.on_message(None, None, SimpleNamespace(topic=topic, payload=payload))
         self.bridge.commands.put(None)
@@ -84,7 +84,7 @@ class MqttBridgeTests(unittest.TestCase):
         self.client.publish.assert_not_called()
         self.client.is_connected.return_value = True
         self.bridge.stop()
-        self.client.publish.assert_called_once_with("nexa/availability", "offline", retain=True)
+        self.client.publish.assert_called_once_with("lumora/availability", "offline", retain=True)
         self.client.disconnect.assert_called_once()
         self.client.loop_stop.assert_called_once()
 

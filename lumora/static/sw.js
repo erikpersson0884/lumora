@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nexa-control-v10';
+const CACHE_NAME = 'lumora-v1';
 const APP_SHELL = [
   '/static/app.css',
   '/static/app.js',
@@ -8,12 +8,12 @@ const APP_SHELL = [
   '/static/theme.js',
   '/static/material-symbols-settings.woff2',
   '/static/brand/favicon.ico',
-  '/static/brand/nexa-logo.svg',
-  '/static/brand/nexa-logo-16.png',
-  '/static/brand/nexa-logo-32.png',
-  '/static/brand/nexa-logo-square-180.png',
-  '/static/brand/nexa-logo-square-192.png',
-  '/static/brand/nexa-logo-square-512.png',
+  '/static/brand/lumora-logo.svg',
+  '/static/brand/lumora-logo-16.png',
+  '/static/brand/lumora-logo-32.png',
+  '/static/brand/lumora-logo-square-180.png',
+  '/static/brand/lumora-logo-square-192.png',
+  '/static/brand/lumora-logo-square-512.png',
   '/static/manifest.webmanifest'
 ];
 

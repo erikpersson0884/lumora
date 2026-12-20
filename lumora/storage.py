@@ -2,10 +2,42 @@
 
 import json
 import os
+import shutil
+import sqlite3
+import tempfile
+from contextlib import closing
+from pathlib import Path
 
 from .config import DEVICES_FILE, ROOMS_FILE, STATE_FILE, TIMER_FILE
 
 DEFAULT_FLOOR = {"id": "ground-floor", "name": "Ground floor"}
+
+
+def migrate_legacy_data(data_dir):
+    """Copy legacy data once without replacing either existing files or backups."""
+    directory = Path(data_dir)
+    for suffix in ("devices.json", "state.json", "timers.json", "rooms.json", "users.sqlite3"):
+        source = directory / f"nexa_{suffix}"
+        target = directory / f"lumora_{suffix}"
+        if os.path.lexists(target) or not os.path.lexists(source):
+            continue
+        if not source.is_file():
+            raise RuntimeError(f"Legacy data is not a regular file: {source}")
+        fd, temporary = tempfile.mkstemp(prefix=".lumora-migration-", dir=directory)
+        os.close(fd)
+        try:
+            if suffix == "users.sqlite3":
+                with closing(sqlite3.connect(f"{source.resolve().as_uri()}?mode=ro", uri=True)) as old, \
+                        closing(sqlite3.connect(temporary)) as new:
+                    old.backup(new)
+            else:
+                shutil.copyfile(source, temporary)
+            try:
+                os.link(temporary, target)
+            except FileExistsError:
+                pass
+        finally:
+            os.unlink(temporary)
 
 
 def _ensure_data_dir():

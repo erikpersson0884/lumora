@@ -3,7 +3,7 @@ import threading
 import time
 from unittest.mock import Mock, patch
 
-from nexa_pi_controller import receiver
+from lumora import receiver
 
 
 class ReceiverTestCase(unittest.TestCase):

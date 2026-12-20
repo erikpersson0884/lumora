@@ -32,7 +32,7 @@ def import_hook(name, *args, **kwargs):
         return types.ModuleType("lgpio")
     return original_import(name, *args, **kwargs)
 builtins.__import__ = import_hook
-from nexa_pi_controller import radio, receiver
+from lumora import radio, receiver
 assert radio.lgpio is receiver.lgpio
 print(json.dumps(seen))
 """

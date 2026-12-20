@@ -5,7 +5,7 @@ const test = require('node:test');
 const vm = require('node:vm');
 
 const source = fs.readFileSync(
-  path.join(__dirname, '../nexa_pi_controller/static/sw.js'), 'utf8'
+  path.join(__dirname, '../lumora/static/sw.js'), 'utf8'
 );
 
 function setup({fetch, caches, errors = []}) {

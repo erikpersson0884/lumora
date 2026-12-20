@@ -15,17 +15,17 @@ os.environ.setdefault("SECRET_KEY", "test-secret-key")
 os.environ.setdefault("AUTH_USERNAME", "admin")
 os.environ.setdefault("AUTH_PASSWORD", "test-password")
 
-from nexa_pi_controller import config, storage
+from lumora import config, storage
 
 
 def isolate_data(stack, directory):
     paths = {
         "DATA_DIR": directory,
-        "DEVICES_FILE": os.path.join(directory, "nexa_devices.json"),
-        "STATE_FILE": os.path.join(directory, "nexa_state.json"),
-        "TIMER_FILE": os.path.join(directory, "nexa_timers.json"),
-        "ROOMS_FILE": os.path.join(directory, "nexa_rooms.json"),
-        "USERS_FILE": os.path.join(directory, "nexa_users.sqlite3"),
+        "DEVICES_FILE": os.path.join(directory, "lumora_devices.json"),
+        "STATE_FILE": os.path.join(directory, "lumora_state.json"),
+        "TIMER_FILE": os.path.join(directory, "lumora_timers.json"),
+        "ROOMS_FILE": os.path.join(directory, "lumora_rooms.json"),
+        "USERS_FILE": os.path.join(directory, "lumora_users.sqlite3"),
     }
     for name, path in paths.items():
         stack.enter_context(patch.object(config, name, path))
@@ -36,7 +36,7 @@ def isolate_data(stack, directory):
 
 with tempfile.TemporaryDirectory() as startup_directory, ExitStack() as startup_stack:
     isolate_data(startup_stack, startup_directory)
-    from nexa_pi_controller import webui
+    from lumora import webui
 
 
 class WebUiTestCase(unittest.TestCase):
@@ -80,11 +80,11 @@ class WebUiTestCase(unittest.TestCase):
         html = response.get_data(as_text=True)
         self.assertIn("<title>Lumora</title>", html)
         self.assertIn(
-            '<link rel="icon" type="image/svg+xml" href="/static/brand/nexa-logo.svg">',
+            '<link rel="icon" type="image/svg+xml" href="/static/brand/lumora-logo.svg">',
             html,
         )
-        for asset in ("favicon.ico", "nexa-logo-16.png", "nexa-logo-32.png",
-                      "nexa-logo-square-180.png"):
+        for asset in ("favicon.ico", "lumora-logo-16.png", "lumora-logo-32.png",
+                      "lumora-logo-square-180.png"):
             self.assertIn(f'href="/static/brand/{asset}"', html)
         self.assertIn('width="40" height="40" alt="Lumora"', html)
         self.assertIn('id="outlet-list"', html)
@@ -112,9 +112,9 @@ class WebUiTestCase(unittest.TestCase):
             session.clear()
         html = self.client.get("/login").get_data(as_text=True)
         self.assertIn("<title>Sign in - Lumora</title>", html)
-        self.assertIn('src="/static/brand/nexa-logo.svg" width="40" height="40" alt="Lumora"', html)
+        self.assertIn('src="/static/brand/lumora-logo.svg" width="40" height="40" alt="Lumora"', html)
         self.assertIn('href="/static/brand/favicon.ico"', html)
-        self.assertIn('href="/static/brand/nexa-logo-square-180.png"', html)
+        self.assertIn('href="/static/brand/lumora-logo-square-180.png"', html)
 
     def test_api_requires_authentication(self):
         with self.client.session_transaction() as session:
@@ -261,7 +261,7 @@ class WebUiTestCase(unittest.TestCase):
             webui.start_background_services()
             webui.start_background_services()
         thread.assert_called_once_with(
-            target=webui.scheduler, name="nexa-scheduler", daemon=True
+            target=webui.scheduler, name="lumora-scheduler", daemon=True
         )
         thread.return_value.start.assert_called_once()
         start_receiver.assert_called_once()
@@ -327,10 +327,10 @@ class WebUiTestCase(unittest.TestCase):
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", RuntimeWarning)
             with patch("threading.Thread.start"), \
-                    patch("nexa_pi_controller.receiver.Receiver"), \
+                    patch("lumora.receiver.Receiver"), \
                     patch("atexit.register"), \
                     patch("flask.Flask.run") as run:
-                runpy.run_module("nexa_pi_controller.webui", run_name="__main__")
+                runpy.run_module("lumora.webui", run_name="__main__")
         run.assert_called_once_with(host=webui.HOST, port=webui.PORT)
 
         with patch.object(webui.config, "SECRET_KEY", None):
@@ -973,8 +973,8 @@ class WebUiTestCase(unittest.TestCase):
             self.assertEqual(data["background_color"], "#0e1a13")
             self.assertEqual(
                 [(icon["src"], icon["sizes"], icon["purpose"]) for icon in data["icons"]],
-                [("/static/brand/nexa-logo-square-192.png", "192x192", "any maskable"),
-                 ("/static/brand/nexa-logo-square-512.png", "512x512", "any maskable")],
+                [("/static/brand/lumora-logo-square-192.png", "192x192", "any maskable"),
+                 ("/static/brand/lumora-logo-square-512.png", "512x512", "any maskable")],
             )
 
         with self.client.get("/sw.js") as worker:
@@ -986,13 +986,13 @@ class WebUiTestCase(unittest.TestCase):
             )
 
     def test_logo_assets_are_served(self):
-        with self.client.get("/static/brand/nexa-logo.svg") as svg:
+        with self.client.get("/static/brand/lumora-logo.svg") as svg:
             self.assertEqual(svg.status_code, 200)
             self.assertEqual(svg.mimetype, "image/svg+xml")
             self.assertTrue(svg.data.startswith(b"<svg"))
-        for name, size in (("nexa-logo-16.png", 16), ("nexa-logo-32.png", 32),
-                           ("nexa-logo-square-180.png", 180), ("nexa-logo-square-192.png", 192),
-                           ("nexa-logo-square-512.png", 512)):
+        for name, size in (("lumora-logo-16.png", 16), ("lumora-logo-32.png", 32),
+                           ("lumora-logo-square-180.png", 180), ("lumora-logo-square-192.png", 192),
+                           ("lumora-logo-square-512.png", 512)):
             with self.subTest(asset=name), self.client.get(f"/static/brand/{name}") as png:
                 self.assertEqual(png.status_code, 200)
                 self.assertEqual(png.mimetype, "image/png")
@@ -1129,11 +1129,11 @@ class WebUiTestCase(unittest.TestCase):
 
     def test_mqtt_disabled_and_startup_failure_do_not_start_bridge(self):
         with patch.object(webui.config, "MQTT_ENABLED", False), \
-                patch("nexa_pi_controller.mqtt.MqttBridge") as bridge:
+                patch("lumora.mqtt.MqttBridge") as bridge:
             webui.start_mqtt()
             bridge.assert_not_called()
         with patch.object(webui.config, "MQTT_ENABLED", True), \
-                patch("nexa_pi_controller.mqtt.MqttBridge", side_effect=ValueError("bad port")), \
+                patch("lumora.mqtt.MqttBridge", side_effect=ValueError("bad port")), \
                 self.assertLogs(webui.logger, level="ERROR"):
             webui.start_mqtt()
         self.assertIsNone(webui.mqtt_bridge)

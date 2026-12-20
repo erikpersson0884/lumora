@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from contextlib import closing
 
-from nexa_pi_controller import user_store
+from lumora import user_store
 
 
 class UserStoreTests(unittest.TestCase):

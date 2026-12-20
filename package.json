@@ -1,11 +1,11 @@
 {
-  "name": "nexa-pi-controller-tests",
+  "name": "lumora-tests",
   "private": true,
   "scripts": {
     "test": "npm run test:js && npm run test:python",
     "test:js": "node --test tests/test_app.js tests/test_service_worker.js",
-    "test:js:coverage": "c8 --all --include=nexa_pi_controller/static/app.js --reporter=text --reporter=lcov npm run test:js",
-    "test:python": "PYTHONPATH=. \"${PYTHON:-python3}\" -m coverage run --source=nexa_pi_controller -m unittest discover -s tests && PYTHONPATH=. \"${PYTHON:-python3}\" -m coverage report",
+    "test:js:coverage": "c8 --all --include=lumora/static/app.js --reporter=text --reporter=lcov npm run test:js",
+    "test:python": "PYTHONPATH=. \"${PYTHON:-python3}\" -m coverage run --source=lumora -m unittest discover -s tests && PYTHONPATH=. \"${PYTHON:-python3}\" -m coverage report",
     "test:coverage": "npm run test:js:coverage && npm run test:python"
   },
   "devDependencies": {

@@ -6,21 +6,21 @@ const vm = require('node:vm');
 const {JSDOM} = require('jsdom');
 
 const root = path.join(__dirname, '..');
-const scriptPath = path.join(root, 'nexa_pi_controller/static/app.js');
+const scriptPath = path.join(root, 'lumora/static/app.js');
 const script = new vm.Script(fs.readFileSync(scriptPath, 'utf8'), {filename: scriptPath});
-const i18nPath = path.join(root, 'nexa_pi_controller/static/i18n.js');
+const i18nPath = path.join(root, 'lumora/static/i18n.js');
 const i18nScript = new vm.Script(fs.readFileSync(i18nPath, 'utf8'), {filename: i18nPath});
-const receiverLogPath = path.join(root, 'nexa_pi_controller/static/receiver_log.js');
+const receiverLogPath = path.join(root, 'lumora/static/receiver_log.js');
 const receiverLogScript = new vm.Script(fs.readFileSync(receiverLogPath, 'utf8'), {filename: receiverLogPath});
-const themePath = path.join(root, 'nexa_pi_controller/static/theme.js');
+const themePath = path.join(root, 'lumora/static/theme.js');
 const themeScript = new vm.Script(fs.readFileSync(themePath, 'utf8'), {filename: themePath});
-const template = fs.readFileSync(path.join(root, 'nexa_pi_controller/templates/index.html'), 'utf8')
+const template = fs.readFileSync(path.join(root, 'lumora/templates/index.html'), 'utf8')
   .replace('{{ csrf_token() }}', 'test-csrf');
 
 async function setup(t, {
   devices = [], timers = {schedules: [], countdowns: []}, fail, view, language, rooms = [],
   floors = [{id: 'ground-floor', name: 'Ground floor'}], welcomePending = false, appearance,
-  footerViews, footerOrder, hash = '',
+  footerViews, footerOrder, hash = '', legacyPreferences = {}, preferences = {},
 } = {}) {
   devices = devices.map(device => ({...device}));
   const dom = new JSDOM(template.replace(
@@ -29,11 +29,17 @@ async function setup(t, {
     url: `http://localhost/${hash}`,
     runScripts: 'outside-only',
     beforeParse(window) {
-      if (view) window.localStorage.setItem('nexa-view', view);
-      if (language) window.localStorage.setItem('nexa-language', language);
-      if (appearance) window.localStorage.setItem('nexa-appearance', JSON.stringify(appearance));
-      if (footerViews) window.localStorage.setItem('nexa-footer-views', JSON.stringify(footerViews));
-      if (footerOrder) window.localStorage.setItem('nexa-footer-order', JSON.stringify(footerOrder));
+      for (const [key, value] of Object.entries(legacyPreferences)) {
+        window.localStorage.setItem(`nexa-${key}`, value);
+      }
+      for (const [key, value] of Object.entries(preferences)) {
+        window.localStorage.setItem(`lumora-${key}`, value);
+      }
+      if (view) window.localStorage.setItem('lumora-view', view);
+      if (language) window.localStorage.setItem('lumora-language', language);
+      if (appearance) window.localStorage.setItem('lumora-appearance', JSON.stringify(appearance));
+      if (footerViews) window.localStorage.setItem('lumora-footer-views', JSON.stringify(footerViews));
+      if (footerOrder) window.localStorage.setItem('lumora-footer-order', JSON.stringify(footerOrder));
     },
   });
   const {window} = dom;
@@ -79,6 +85,24 @@ async function setup(t, {
   await settle();
   return {window, document: window.document, requests};
 }
+
+test('migrates browser preferences without replacing newer values', async t => {
+  const legacyPreferences = {
+    language: 'sv', appearance: JSON.stringify({theme: 'forest'}), view: 'grid',
+    'footer-views': JSON.stringify(['list', 'map']),
+    'footer-order': JSON.stringify(['map', 'list', 'timers', 'tools', 'settings']),
+  };
+  const {window, document} = await setup(t, {
+    legacyPreferences, preferences: {language: 'en'},
+  });
+  assert.equal(document.documentElement.lang, 'en');
+  assert.equal(window.localStorage.getItem('lumora-language'), 'en');
+  assert.equal(window.localStorage.getItem('lumora-appearance'), legacyPreferences.appearance);
+  assert.equal(window.localStorage.getItem('lumora-view'), 'grid');
+  assert.equal(window.localStorage.getItem('lumora-footer-views'), legacyPreferences['footer-views']);
+  assert.equal(window.localStorage.getItem('lumora-footer-order'), legacyPreferences['footer-order']);
+  assert.equal(window.localStorage.getItem('nexa-language'), 'sv');
+});
 
 test('pause control supports timed and indefinite pauses and resuming', async t => {
   const {window, document, requests} = await setup(t, {hash: '#timers'});
@@ -132,7 +156,7 @@ test('timed pause rejects zero and more than seven days', async t => {
 
 test('dynamic translations preserve whitespace and avoid retranslating Swedish text', async t => {
   const {window} = await setup(t);
-  const translate = window.NexaI18n.translate;
+  const translate = window.LumoraI18n.translate;
   const cases = [
     ['  Turns on in 5 min  ', '  Slås på om 5 min  '],
     ['Turns off · Weekdays\t', 'Slås av · vardagar\t'],
@@ -162,7 +186,7 @@ test('language preference translates the dashboard and persists on this device',
   assert.equal(swedish.getAttribute('aria-pressed'), 'false');
   swedish.querySelector('svg').dispatchEvent(new window.MouseEvent('click', {bubbles: true}));
   await settle();
-  assert.equal(window.localStorage.getItem('nexa-language'), 'sv');
+  assert.equal(window.localStorage.getItem('lumora-language'), 'sv');
   assert.equal(document.documentElement.lang, 'sv');
   assert.match(document.getElementById('all-off').textContent, /Stäng av alla/);
   assert.equal(document.querySelector('.settings-group-title').textContent, 'Anpassning');
@@ -174,14 +198,14 @@ test('language preference translates the dashboard and persists on this device',
   assert.equal(document.querySelector('.outlet-name').textContent, 'Off');
   assert.match(document.getElementById('summary').textContent, /1 uttag · 0 på/);
 
-  const reloaded = await setup(t, {language: window.localStorage.getItem('nexa-language')});
+  const reloaded = await setup(t, {language: window.localStorage.getItem('lumora-language')});
   assert.equal(reloaded.document.querySelector('[data-language="sv"]').getAttribute('aria-pressed'), 'true');
   assert.match(reloaded.document.getElementById('all-off').textContent, /Stäng av alla/);
 
   document.getElementById('open-settings').click();
   english.click();
   await settle();
-  assert.equal(window.localStorage.getItem('nexa-language'), 'en');
+  assert.equal(window.localStorage.getItem('lumora-language'), 'en');
   assert.equal(document.documentElement.lang, 'en');
   assert.match(document.getElementById('all-off').textContent, /All off/);
   assert.equal(document.querySelector('.settings-group-title').textContent, 'Personalization');
@@ -205,10 +229,10 @@ test('welcome setup saves choices and offers the existing pairing flow', async t
   document.getElementById('welcome-next').click();
   document.getElementById('welcome-theme').value = 'ocean';
   document.getElementById('welcome-next').click();
-  assert.equal(JSON.parse(window.localStorage.getItem('nexa-appearance')).theme, 'ocean');
+  assert.equal(JSON.parse(window.localStorage.getItem('lumora-appearance')).theme, 'ocean');
   document.getElementById('welcome-view').value = 'grid';
   document.getElementById('welcome-next').click();
-  assert.equal(window.localStorage.getItem('nexa-view'), 'grid');
+  assert.equal(window.localStorage.getItem('lumora-view'), 'grid');
   document.getElementById('welcome-pair').checked = true;
   document.getElementById('welcome-finish').click();
   await settle();
@@ -228,8 +252,8 @@ test('welcome skips preserve existing preferences and completion failures can be
   document.getElementById('welcome-next').click();
   document.getElementById('welcome-skip-step').click();
   document.getElementById('welcome-skip-step').click();
-  assert.equal(JSON.parse(window.localStorage.getItem('nexa-appearance')).theme, 'forest');
-  assert.equal(window.localStorage.getItem('nexa-view'), 'grid');
+  assert.equal(JSON.parse(window.localStorage.getItem('lumora-appearance')).theme, 'forest');
+  assert.equal(window.localStorage.getItem('lumora-view'), 'grid');
   document.getElementById('welcome-finish').click();
   await settle();
   assert.equal(document.getElementById('welcome-dialog').open, true);
@@ -515,7 +539,7 @@ test('defaults to list view and remembers the chosen view', async t => {
   assert.equal(document.querySelectorAll('.outlet-card').length, 3);
   assert.equal(document.getElementById('view-bar').hidden, false);
   document.querySelector('[data-view="grid"]').click();
-  assert.equal(window.localStorage.getItem('nexa-view'), 'grid');
+  assert.equal(window.localStorage.getItem('lumora-view'), 'grid');
   assert.equal(document.querySelector('[data-view="grid"]').getAttribute('aria-pressed'), 'true');
   assert.equal(document.querySelector('[data-view="list"]').getAttribute('aria-label'), 'List view');
   assert.equal(document.querySelectorAll('.outlet-card').length, 0);
@@ -539,7 +563,7 @@ test('applies the stored grid view on load and renders tiles', async t => {
 test('hides the grid layout on settings pages and restores it on return', async t => {
   const {window, document} = await setup(t, {devices: lamps, view: 'grid'});
   const stylesheet = document.createElement('style');
-  stylesheet.textContent = fs.readFileSync(path.join(root, 'nexa_pi_controller/static/app.css'), 'utf8');
+  stylesheet.textContent = fs.readFileSync(path.join(root, 'lumora/static/app.css'), 'utf8');
   document.head.append(stylesheet);
   const list = document.getElementById('outlet-list');
   assert.equal(window.getComputedStyle(list).display, 'grid');
@@ -709,7 +733,7 @@ test('appearance settings apply and save preset and custom palettes', async t =>
   accent.dispatchEvent(new document.defaultView.Event('input', {bubbles: true}));
   assert.equal(document.documentElement.style.getPropertyValue('--primary'), '#ffaa00');
   assert.equal(document.documentElement.style.getPropertyValue('--accent-contrast'), '#121417');
-  const saved = JSON.parse(document.defaultView.localStorage.getItem('nexa-appearance'));
+  const saved = JSON.parse(document.defaultView.localStorage.getItem('lumora-appearance'));
   assert.equal(saved.theme, 'custom');
   assert.equal(saved.custom.background, '#123456');
   assert.equal(saved.custom.accent, '#ffaa00');
@@ -718,7 +742,7 @@ test('appearance settings apply and save preset and custom palettes', async t =>
   document.getElementById('save-custom-theme').click();
   const savedThemeOption = [...theme.options].find(option => option.value.startsWith('saved:'));
   assert.equal(savedThemeOption.textContent, 'My olive');
-  const savedThemes = JSON.parse(document.defaultView.localStorage.getItem('nexa-appearance')).savedThemes;
+  const savedThemes = JSON.parse(document.defaultView.localStorage.getItem('lumora-appearance')).savedThemes;
   assert.equal(savedThemes.length, 1);
   assert.equal(savedThemes[0].palette.background, '#123456');
 
@@ -836,12 +860,12 @@ test('removing a saved theme confirms and preserves other palettes across reload
   assert.equal(modal.hidden, true);
   assert.equal(document.activeElement, remove);
   assert.ok(document.querySelector('[data-theme="saved:mine"]'));
-  assert.equal(JSON.parse(window.localStorage.getItem('nexa-appearance')).theme, 'saved:mine');
+  assert.equal(JSON.parse(window.localStorage.getItem('lumora-appearance')).theme, 'saved:mine');
 
   remove.click();
   document.getElementById('confirm-remove-theme').click();
   assert.equal(modal.hidden, true);
-  const stored = JSON.parse(window.localStorage.getItem('nexa-appearance'));
+  const stored = JSON.parse(window.localStorage.getItem('lumora-appearance'));
   assert.equal(stored.theme, 'system');
   assert.deepEqual(stored.savedThemes.map(item => item.id), ['other']);
   assert.equal(stored.custom.background, '#123456');
@@ -861,7 +885,7 @@ test('resetting the Custom editor keeps saved themes', async t => {
     savedThemes: [{id: 'mine', name: 'Mine', palette: {background: '#123456'}}],
   }});
   document.getElementById('appearance-reset').click();
-  const stored = JSON.parse(window.localStorage.getItem('nexa-appearance'));
+  const stored = JSON.parse(window.localStorage.getItem('lumora-appearance'));
   assert.equal(stored.theme, 'system');
   assert.equal(stored.customEdited, false);
   assert.deepEqual(stored.savedThemes.map(item => item.id), ['mine']);
@@ -903,7 +927,7 @@ test('theme removal confirms the originally selected theme if selection changes'
   document.getElementById('appearance-remove').click();
   document.querySelector('[data-theme="saved:other"]').click();
   document.getElementById('confirm-remove-theme').click();
-  const stored = JSON.parse(window.localStorage.getItem('nexa-appearance'));
+  const stored = JSON.parse(window.localStorage.getItem('lumora-appearance'));
   assert.equal(stored.theme, 'saved:other');
   assert.deepEqual(stored.savedThemes.map(theme => theme.id), ['other']);
 });
@@ -911,7 +935,7 @@ test('theme removal confirms the originally selected theme if selection changes'
 test('sage controls and surfaces meet contrast requirements', async t => {
   const {window, document} = await setup(t, {appearance: {theme: 'sage'}});
   const stylesheet = document.createElement('style');
-  stylesheet.textContent = fs.readFileSync(path.join(root, 'nexa_pi_controller/static/app.css'), 'utf8');
+  stylesheet.textContent = fs.readFileSync(path.join(root, 'lumora/static/app.css'), 'utf8');
   document.head.append(stylesheet);
   const rootStyle = document.documentElement.style;
   const resolve = value => {
@@ -949,7 +973,7 @@ test('sage controls and surfaces meet contrast requirements', async t => {
   document.body.append(tile);
   assert.match(window.getComputedStyle(tile).boxShadow, /--surface-border/);
 
-  window.NexaAppearance.apply({theme: 'system'});
+  window.LumoraAppearance.apply({theme: 'system'});
   assert.equal(rootStyle.getPropertyValue('--surface-border'), '');
   assert.equal(rootStyle.getPropertyValue('--warning'), '');
   assert.equal(rootStyle.getPropertyValue('--inactive-opacity'), '');
@@ -961,7 +985,7 @@ test('shared theme loader applies the saved theme without the dashboard script',
     url: 'http://localhost/admin/users',
     runScripts: 'outside-only',
     beforeParse(window) {
-      window.localStorage.setItem('nexa-appearance', JSON.stringify({
+      window.localStorage.setItem('lumora-appearance', JSON.stringify({
         theme: 'ocean',
         custom: {},
         savedThemes: [],
@@ -970,7 +994,7 @@ test('shared theme loader applies the saved theme without the dashboard script',
   });
   t.after(() => dom.window.close());
   themeScript.runInContext(dom.getInternalVMContext());
-  dom.window.NexaAppearance.applyStored();
+  dom.window.LumoraAppearance.applyStored();
 
   assert.equal(dom.window.document.documentElement.style.getPropertyValue('--bg'), '#10212d');
   assert.equal(dom.window.document.documentElement.style.getPropertyValue('--primary'), '#0284c7');
@@ -982,18 +1006,18 @@ test('system palette resolves short CSS hex colors for theme previews and custom
   });
   t.after(() => dom.window.close());
   themeScript.runInContext(dom.getInternalVMContext());
-  const palette = dom.window.NexaAppearance.readSystemPalette();
+  const palette = dom.window.LumoraAppearance.readSystemPalette();
   assert.equal(palette.cards, '#ffffff');
   assert.equal(palette.text, '#112233');
 });
 
 test('account pages automatically apply the saved custom palette', t => {
   for (const page of ['account.html', 'change_password.html', 'change_username.html']) {
-    const markup = fs.readFileSync(path.join(root, 'nexa_pi_controller/templates', page), 'utf8');
+    const markup = fs.readFileSync(path.join(root, 'lumora/templates', page), 'utf8');
     const dom = new JSDOM(markup, {url: 'http://localhost/account', runScripts: 'outside-only'});
     t.after(() => dom.window.close());
     const {window} = dom;
-    window.localStorage.setItem('nexa-appearance', JSON.stringify({
+    window.localStorage.setItem('lumora-appearance', JSON.stringify({
       theme: 'custom',
       custom: {background: '#123456', cards: '#abcdef', text: '#112233', accent: '#aabbcc'},
     }));
@@ -1019,14 +1043,14 @@ test('bottom navigation settings control and persist visible views', async t => 
   grid.checked = false;
   grid.dispatchEvent(new window.Event('change', {bubbles: true}));
 
-  assert.deepEqual(JSON.parse(window.localStorage.getItem('nexa-footer-views')), ['list', 'map']);
+  assert.deepEqual(JSON.parse(window.localStorage.getItem('lumora-footer-views')), ['list', 'map']);
   assert.equal(document.querySelector('[data-view="grid"]').hidden, true);
-  assert.equal(window.localStorage.getItem('nexa-view'), 'list');
+  assert.equal(window.localStorage.getItem('lumora-view'), 'list');
   assert.equal(document.getElementById('navigation-page').hidden, false);
 
   const reloaded = await setup(t, {
-    view: window.localStorage.getItem('nexa-view'),
-    footerViews: JSON.parse(window.localStorage.getItem('nexa-footer-views')),
+    view: window.localStorage.getItem('lumora-view'),
+    footerViews: JSON.parse(window.localStorage.getItem('lumora-footer-views')),
   });
   assert.deepEqual(
     [...reloaded.document.querySelectorAll('[data-view]')].map(button => button.hidden),
@@ -1050,11 +1074,11 @@ test('timers can be toggled in the footer and open the existing timers page', as
   document.getElementById('settings-navigation-link').click();
   toggle.checked = true;
   toggle.dispatchEvent(new window.Event('change', {bubbles: true}));
-  assert.deepEqual(JSON.parse(window.localStorage.getItem('nexa-footer-views')),
+  assert.deepEqual(JSON.parse(window.localStorage.getItem('lumora-footer-views')),
     ['list', 'grid', 'map', 'timers']);
   assert.equal(button.hidden, false);
   assert.equal(document.querySelectorAll('[data-view]:not([hidden])').length, 3);
-  assert.equal(window.localStorage.getItem('nexa-view'), 'grid');
+  assert.equal(window.localStorage.getItem('lumora-view'), 'grid');
   button.click();
   assert.equal(window.location.hash, '#timers');
   assert.equal(document.getElementById('timers-page').hidden, false);
@@ -1066,7 +1090,7 @@ test('timers can be toggled in the footer and open the existing timers page', as
   assert.equal(document.getElementById('editor-sheet').hidden, false);
 
   const reloaded = await setup(t, {
-    footerViews: JSON.parse(window.localStorage.getItem('nexa-footer-views')), hash: '#timers',
+    footerViews: JSON.parse(window.localStorage.getItem('lumora-footer-views')), hash: '#timers',
   });
   assert.equal(reloaded.document.getElementById('open-timers').hidden, false);
   assert.equal(reloaded.document.getElementById('open-timers').getAttribute('aria-pressed'), 'true');
@@ -1090,10 +1114,10 @@ test('timers can be the only optional footer destination', async t => {
   const list = document.getElementById('footer-view-list');
   list.checked = true;
   list.dispatchEvent(new window.Event('change', {bubbles: true}));
-  assert.equal(window.localStorage.getItem('nexa-view'), 'list');
+  assert.equal(window.localStorage.getItem('lumora-view'), 'list');
   list.checked = false;
   list.dispatchEvent(new window.Event('change', {bubbles: true}));
-  assert.deepEqual(JSON.parse(window.localStorage.getItem('nexa-footer-views')), ['timers']);
+  assert.deepEqual(JSON.parse(window.localStorage.getItem('lumora-footer-views')), ['timers']);
   assert.equal(document.querySelectorAll('[data-view]:not([hidden])').length, 0);
   document.getElementById('open-timers').click();
   assert.equal(document.getElementById('timers-page').hidden, false);
@@ -1122,7 +1146,7 @@ test('footer views can be reordered and retain their positions when hidden or re
   assert.deepEqual(footerOrder(), order);
   assert.equal(document.activeElement, option('timers').querySelector('.footer-order-handle'));
   assert.equal(document.querySelector('#view-bar').lastElementChild.id, 'open-settings');
-  assert.deepEqual(JSON.parse(window.localStorage.getItem('nexa-footer-order')), savedOrder);
+  assert.deepEqual(JSON.parse(window.localStorage.getItem('lumora-footer-order')), savedOrder);
   const toggle = document.getElementById('footer-view-timers');
   toggle.checked = true;
   toggle.dispatchEvent(new window.Event('change', {bubbles: true}));
@@ -1142,8 +1166,8 @@ test('footer views can be reordered and retain their positions when hidden or re
   assert.equal(document.querySelectorAll('.tile').length, 3);
 
   const reloaded = await setup(t, {
-    footerViews: JSON.parse(window.localStorage.getItem('nexa-footer-views')),
-    footerOrder: JSON.parse(window.localStorage.getItem('nexa-footer-order')),
+    footerViews: JSON.parse(window.localStorage.getItem('lumora-footer-views')),
+    footerOrder: JSON.parse(window.localStorage.getItem('lumora-footer-order')),
   });
   assert.deepEqual([...reloaded.document.querySelectorAll('[data-footer-view]')]
     .map(button => button.dataset.footerView), order);
@@ -1189,11 +1213,11 @@ test('dragging a footer handle reorders the views and cancellation leaves them u
   assert.equal(rows[0].classList.contains('drag-target'), true);
   pointer('pointercancel', 10);
   assert.equal(rows[0].classList.contains('drag-target'), false);
-  assert.equal(window.localStorage.getItem('nexa-footer-order'), null);
+  assert.equal(window.localStorage.getItem('lumora-footer-order'), null);
   pointer('pointerdown', 320);
   pointer('pointermove', 10);
   pointer('pointerup', 10);
-  assert.deepEqual(JSON.parse(window.localStorage.getItem('nexa-footer-order')),
+  assert.deepEqual(JSON.parse(window.localStorage.getItem('lumora-footer-order')),
     ['tools', 'list', 'grid', 'map', 'timers', 'settings']);
   assert.equal(document.querySelector('#view-bar').lastElementChild.id, 'open-settings');
   assert.equal(document.querySelector('.footer-option-fixed input'), null);
@@ -1206,7 +1230,7 @@ test('settings can be reordered while remaining visible, including after reload'
     handle.dispatchEvent(new window.KeyboardEvent('keydown', {key: 'ArrowUp', bubbles: true}));
   }
   const order = ['settings', 'list', 'grid', 'map', 'timers', 'tools'];
-  assert.deepEqual(JSON.parse(window.localStorage.getItem('nexa-footer-order')), order);
+  assert.deepEqual(JSON.parse(window.localStorage.getItem('lumora-footer-order')), order);
   assert.equal(document.querySelector('#view-bar').firstElementChild.id, 'open-settings');
   assert.equal(document.getElementById('open-settings').hidden, false);
   assert.deepEqual([...document.querySelectorAll('#footer-preview [data-preview-view]')]
@@ -1227,7 +1251,7 @@ test('settings can be reordered while remaining visible, including after reload'
     draggedHandle.dispatchEvent(event);
   }
   assert.equal(reloaded.document.querySelector('#view-bar').lastElementChild.id, 'open-settings');
-  assert.equal(JSON.parse(reloaded.window.localStorage.getItem('nexa-footer-order')).at(-1), 'settings');
+  assert.equal(JSON.parse(reloaded.window.localStorage.getItem('lumora-footer-order')).at(-1), 'settings');
 });
 
 test('tools can be enabled in the footer and opens the receiver page', async t => {
@@ -1241,7 +1265,7 @@ test('tools can be enabled in the footer and opens the receiver page', async t =
   toggle.checked = true;
   toggle.dispatchEvent(new window.Event('change', {bubbles: true}));
   assert.equal(button.hidden, false);
-  assert.deepEqual(JSON.parse(window.localStorage.getItem('nexa-footer-views')),
+  assert.deepEqual(JSON.parse(window.localStorage.getItem('lumora-footer-views')),
     ['list', 'grid', 'map', 'tools']);
   button.click();
   assert.equal(window.location.hash, '#tools');
@@ -1257,7 +1281,7 @@ test('tools can be enabled in the footer and opens the receiver page', async t =
   assert.equal(document.getElementById('outlet-list').hidden, false);
 
   const reloaded = await setup(t, {
-    footerViews: JSON.parse(window.localStorage.getItem('nexa-footer-views')), hash: '#tools',
+    footerViews: JSON.parse(window.localStorage.getItem('lumora-footer-views')), hash: '#tools',
   });
   assert.equal(reloaded.document.getElementById('open-tools').hidden, false);
   assert.equal(reloaded.document.getElementById('tools-page').hidden, false);
@@ -1271,12 +1295,12 @@ test('tools can be the only optional footer destination', async t => {
   const list = document.getElementById('footer-view-list');
   list.checked = true;
   list.dispatchEvent(new window.Event('change', {bubbles: true}));
-  assert.equal(window.localStorage.getItem('nexa-view'), 'list');
+  assert.equal(window.localStorage.getItem('lumora-view'), 'list');
   assert.equal(document.getElementById('open-tools').hidden, false);
   list.checked = false;
   list.dispatchEvent(new window.Event('change', {bubbles: true}));
-  assert.deepEqual(JSON.parse(window.localStorage.getItem('nexa-footer-views')), ['tools']);
-  assert.equal(window.localStorage.getItem('nexa-view'), 'list');
+  assert.deepEqual(JSON.parse(window.localStorage.getItem('lumora-footer-views')), ['tools']);
+  assert.equal(window.localStorage.getItem('lumora-view'), 'list');
   document.getElementById('open-tools').click();
   assert.equal(document.getElementById('tools-page').hidden, false);
   assert.equal(document.getElementById('open-settings').hidden, false);
@@ -1783,7 +1807,7 @@ test('user account actions open dialogs and submit role changes immediately', t 
   const renameDialog = document.getElementById('rename-user-dialog-2');
   renameDialog.showModal = () => { renameDialog.open = true; };
 
-  const usersScriptPath = path.join(root, 'nexa_pi_controller/static/users.js');
+  const usersScriptPath = path.join(root, 'lumora/static/users.js');
   new vm.Script(fs.readFileSync(usersScriptPath, 'utf8'), {filename: usersScriptPath})
     .runInContext(dom.getInternalVMContext());
 
@@ -1814,7 +1838,7 @@ test('username dialog reopens after a validation error', t => {
   t.after(() => dom.window.close());
   const dialog = dom.window.document.getElementById('rename-user-dialog-2');
   dialog.showModal = () => { dialog.open = true; };
-  const usersScriptPath = path.join(root, 'nexa_pi_controller/static/users.js');
+  const usersScriptPath = path.join(root, 'lumora/static/users.js');
   new vm.Script(fs.readFileSync(usersScriptPath, 'utf8'), {filename: usersScriptPath})
     .runInContext(dom.getInternalVMContext());
   assert.equal(dialog.open, true);
@@ -1823,7 +1847,7 @@ test('username dialog reopens after a validation error', t => {
 test('usernames are not translated', t => {
   const dom = new JSDOM('<h3 class="user-account-name">Off</h3>', {
     url: 'http://localhost/', runScripts: 'outside-only',
-    beforeParse(window) { window.localStorage.setItem('nexa-language', 'sv'); },
+    beforeParse(window) { window.localStorage.setItem('lumora-language', 'sv'); },
   });
   t.after(() => dom.window.close());
   i18nScript.runInContext(dom.getInternalVMContext());

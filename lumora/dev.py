@@ -13,10 +13,10 @@ DEV_DATA_DIR = Path(__file__).resolve().parent.parent / ".dev-data"
 def seed_data(data_dir):
     data_dir = Path(data_dir)
     paths = {
-        "devices": data_dir / "nexa_devices.json",
-        "state": data_dir / "nexa_state.json",
-        "timers": data_dir / "nexa_timers.json",
-        "rooms": data_dir / "nexa_rooms.json",
+        "devices": data_dir / "lumora_devices.json",
+        "state": data_dir / "lumora_state.json",
+        "timers": data_dir / "lumora_timers.json",
+        "rooms": data_dir / "lumora_rooms.json",
     }
     if any(path.exists() for path in paths.values()):
         return False
@@ -71,7 +71,7 @@ def seed_users(data_dir, bootstrap_username, bootstrap_password):
     if marker.exists():
         return False
 
-    users_file = data_dir / "nexa_users.sqlite3"
+    users_file = data_dir / "lumora_users.sqlite3"
     user_store.initialize(users_file, bootstrap_username, bootstrap_password)
     sample_users = (
         ("demo-admin-1", "admin", True),
@@ -97,6 +97,8 @@ def seed_users(data_dir, bootstrap_username, bootstrap_password):
 def main():
     os.environ["DATA_DIR"] = str(DEV_DATA_DIR)
     os.environ["GPIO_MODE"] = "mock"
+    from . import storage
+    storage.migrate_legacy_data(DEV_DATA_DIR)
     if seed_data(DEV_DATA_DIR):
         print(f"Created example development data in {DEV_DATA_DIR}", flush=True)
     else:

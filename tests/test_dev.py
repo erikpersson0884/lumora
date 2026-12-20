@@ -5,11 +5,12 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from types import SimpleNamespace
 from contextlib import redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
-from nexa_pi_controller import dev, user_store
+from lumora import dev, user_store
 
 
 class DevelopmentSeedTestCase(unittest.TestCase):
@@ -23,7 +24,7 @@ class DevelopmentSeedTestCase(unittest.TestCase):
             self.assertTrue(dev.seed_data(self.data))
 
         def read(name):
-            return json.loads((self.data / f"nexa_{name}.json").read_text())
+            return json.loads((self.data / f"lumora_{name}.json").read_text())
 
         devices = read("devices")
         state = read("state")
@@ -42,21 +43,36 @@ class DevelopmentSeedTestCase(unittest.TestCase):
             self.assertIn(room["floor_id"], floors)
             self.assertTrue(set(room["units"]) <= units)
 
-        devices_path = self.data / "nexa_devices.json"
+        devices_path = self.data / "lumora_devices.json"
         devices_path.write_text('[]')
         self.assertFalse(dev.seed_data(self.data))
         self.assertEqual(devices_path.read_text(), '[]')
 
     def test_existing_partial_data_is_not_replaced_or_completed(self):
         self.data.mkdir()
-        state_path = self.data / "nexa_state.json"
+        state_path = self.data / "lumora_state.json"
         state_path.write_text('{"0": true}')
         self.assertFalse(dev.seed_data(self.data))
         self.assertEqual(state_path.read_text(), '{"0": true}')
-        self.assertFalse((self.data / "nexa_devices.json").exists())
+        self.assertFalse((self.data / "lumora_devices.json").exists())
+
+    def test_startup_migrates_legacy_data_before_seeding(self):
+        self.data.mkdir()
+        (self.data / "nexa_devices.json").write_text('[{"unit": 7, "name": "Existing"}]')
+        fake_webui = SimpleNamespace(AUTH_PASSWORD="password", AUTH_USERNAME="admin",
+                                     HOST="127.0.0.1", PORT=8080, app=SimpleNamespace(run=lambda **_: None),
+                                     receiver_log=[{}], start_background_services=lambda: None)
+        with patch.object(dev, "DEV_DATA_DIR", self.data), \
+                patch.object(dev, "seed_users"), \
+                patch.dict(sys.modules, {"lumora.webui": fake_webui}), \
+                patch.dict(os.environ):
+            dev.main()
+        self.assertEqual((self.data / "lumora_devices.json").read_text(),
+                         '[{"unit": 7, "name": "Existing"}]')
+        self.assertFalse((self.data / "lumora_timers.json").exists())
 
     def test_seed_users_preserves_existing_accounts_and_runs_once(self):
-        database = self.data / "nexa_users.sqlite3"
+        database = self.data / "lumora_users.sqlite3"
         user_store.initialize(database, "admin", "initial-password")
         existing = user_store.create_user(database, "demo-admin-1", "existing-password", "operator")
         output = io.StringIO()
@@ -100,12 +116,12 @@ class DevelopmentSeedTestCase(unittest.TestCase):
 import sys
 from pathlib import Path
 from unittest.mock import patch
-from nexa_pi_controller import dev
+from lumora import dev
 
 dev.DEV_DATA_DIR = Path(sys.argv[1])
 
 def verify_app(app, host, port):
-    from nexa_pi_controller import config, user_store, webui
+    from lumora import config, user_store, webui
     assert config.DATA_DIR == str(dev.DEV_DATA_DIR)
     assert config.GPIO_MODE == "mock"
     app.config["WTF_CSRF_ENABLED"] = False

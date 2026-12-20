@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Web UI with outlet pairing and timers for Nexa outlets on a Raspberry Pi 5
-# Run from the project root: python -m nexa_pi_controller.webui
+# Run from the project root: python -m lumora.webui
 # Then open http://<pi-ip>:5000
 
 import re
@@ -74,6 +74,7 @@ csrf.init_app(app)
 
 
 # ---------- Legacy-compatible storage/radio wrappers ----------
+storage.migrate_legacy_data(DATA_DIR)
 load_devices = storage.load_devices
 load_state = storage.load_state
 load_timers = storage.load_timers
@@ -239,7 +240,7 @@ def start_background_services():
         if services_started:
             return
         services_started = True
-    threading.Thread(target=scheduler, name="nexa-scheduler", daemon=True).start()
+    threading.Thread(target=scheduler, name="lumora-scheduler", daemon=True).start()
     start_receiver()
     atexit.register(stop_receiver)
     start_mqtt()

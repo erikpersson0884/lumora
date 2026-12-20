@@ -42,7 +42,7 @@
   function load() {
     let saved = {};
     try {
-      saved = JSON.parse(localStorage.getItem('nexa-appearance') || '{}') || {};
+      saved = JSON.parse(localStorage.getItem('lumora-appearance') || '{}') || {};
     } catch (_) {}
     const system = readSystemPalette();
     const storedPalette = saved.custom || {};
@@ -133,6 +133,6 @@
     apply(load());
   }
 
-  window.NexaAppearance = {apply, applyStored, load, paletteForTheme, readSystemPalette};
+  window.LumoraAppearance = {apply, applyStored, load, paletteForTheme, readSystemPalette};
   if (document.currentScript?.dataset.autoload === 'true') applyStored();
 })();

@@ -21,17 +21,17 @@ Tasks:
    header/navbar/sidebar components, login/splash screens, README, manifest.json / PWA config,
    Electron/Tauri/Capacitor/iOS/Android icon configs, Open Graph / meta tags, and any hardcoded
    <img> or inline <svg> logos. List them before changing anything.
-2. Header / in-app logo: use `assets/logo/svg/nexa-logo.svg` at 40px next to the text
+2. Header / in-app logo: use `assets/logo/svg/lumora-logo.svg` at 40px next to the text
    "Lumora" (font-weight 700, 22px, letter-spacing -0.3px, color #e8f0ea). Keep the
    existing layout, spacing and click behavior (e.g. link to home). Add alt text "Lumora".
-3. Favicon: set `favicon.ico` plus `png/nexa-logo-32.png` and `png/nexa-logo-16.png`,
-   and `svg/nexa-logo.svg` as an SVG icon (`<link rel="icon" type="image/svg+xml" ...>`).
-4. Apple touch icon: `png/nexa-logo-square-180.png` (square, no rounded corners, the OS masks it).
-5. PWA / web manifest: icons at 192 and 512 using `png/nexa-logo-square-192.png` and
-   `png/nexa-logo-square-512.png` (purpose "any maskable"); set `theme_color` and
+3. Favicon: set `favicon.ico` plus `png/lumora-logo-32.png` and `png/lumora-logo-16.png`,
+   and `svg/lumora-logo.svg` as an SVG icon (`<link rel="icon" type="image/svg+xml" ...>`).
+4. Apple touch icon: `png/lumora-logo-square-180.png` (square, no rounded corners, the OS masks it).
+5. PWA / web manifest: icons at 192 and 512 using `png/lumora-logo-square-192.png` and
+   `png/lumora-logo-square-512.png` (purpose "any maskable"); set `theme_color` and
    `background_color` to #0e1a13.
 6. Native/desktop/mobile app icon (only if this repo has those targets): generate the required
-   sizes from `png/nexa-logo-1024.png` (or the square variant where the platform applies its own mask)
+   sizes from `png/lumora-logo-1024.png` (or the square variant where the platform applies its own mask)
    using the project's existing tooling.
 7. Social/meta: update og:image / twitter:image if a logo is used there.
 8. Delete the old logo files only if nothing else references them; otherwise leave them and tell me.
@@ -52,9 +52,9 @@ Copy the `assets/logo/` contents from this package into your repo:
 
 | File | Use |
 |---|---|
-| `svg/nexa-logo.svg` | Primary logo (rounded dark tile). Header, README, SVG favicon |
-| `svg/nexa-logo-mark.svg` | Transparent mark only, no tile. For use on your own dark backgrounds |
-| `svg/nexa-logo-square.svg` | Square tile, no rounded corners. For platforms that apply their own mask |
-| `png/nexa-logo-{16..1024}.png` | Rounded-tile PNGs at common sizes |
-| `png/nexa-logo-square-{180,192,512}.png` | Apple touch icon and PWA icons |
+| `svg/lumora-logo.svg` | Primary logo (rounded dark tile). Header, README, SVG favicon |
+| `svg/lumora-logo-mark.svg` | Transparent mark only, no tile. For use on your own dark backgrounds |
+| `svg/lumora-logo-square.svg` | Square tile, no rounded corners. For platforms that apply their own mask |
+| `png/lumora-logo-{16..1024}.png` | Rounded-tile PNGs at common sizes |
+| `png/lumora-logo-square-{180,192,512}.png` | Apple touch icon and PWA icons |
 | `favicon.ico` | Multi-size favicon (16–256) |

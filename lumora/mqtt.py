@@ -24,7 +24,7 @@ class MqttBridge:
         self.client.enable_logger(logger)
         if username:
             self.client.username_pw_set(username, password)
-        self.client.will_set("nexa/availability", "offline", retain=True)
+        self.client.will_set("lumora/availability", "offline", retain=True)
         self.client.on_connect = self.on_connect
         self.client.on_message = self.on_message
         self.client.on_disconnect = self.on_disconnect
@@ -36,7 +36,7 @@ class MqttBridge:
         if result != self.mqtt.MQTT_ERR_SUCCESS:
             raise RuntimeError(f"Could not start MQTT network loop: {result}")
         try:
-            threading.Thread(target=self._work, name="nexa-mqtt-commands", daemon=True).start()
+            threading.Thread(target=self._work, name="lumora-mqtt-commands", daemon=True).start()
         except Exception:
             self.client.disconnect()
             self.client.loop_stop()
@@ -46,7 +46,7 @@ class MqttBridge:
         self.commands.put(None)
         if self.client.is_connected():
             try:
-                result = self.client.publish("nexa/availability", "offline", retain=True)
+                result = self.client.publish("lumora/availability", "offline", retain=True)
                 result.wait_for_publish(timeout=2)
             except Exception:
                 logger.exception("Could not publish MQTT shutdown availability")
@@ -66,33 +66,33 @@ class MqttBridge:
         unit = device["unit"]
         discovery = {
             "name": device["name"],
-            "unique_id": f"nexa_{unit}",
-            "command_topic": f"nexa/{unit}/set",
-            "state_topic": f"nexa/{unit}/state",
-            "availability_topic": "nexa/availability",
+            "unique_id": f"lumora_{unit}",
+            "command_topic": f"lumora/{unit}/set",
+            "state_topic": f"lumora/{unit}/state",
+            "availability_topic": "lumora/availability",
             "payload_on": "ON",
             "payload_off": "OFF",
-            "device": {"identifiers": ["nexa_controller"], "name": "Lumora"},
+            "device": {"identifiers": ["lumora_controller"], "name": "Lumora"},
         }
-        self.publish(f"homeassistant/switch/nexa_{unit}/config", json.dumps(discovery))
+        self.publish(f"homeassistant/switch/lumora_{unit}/config", json.dumps(discovery))
 
     def remove_device(self, unit):
-        self.publish(f"homeassistant/switch/nexa_{unit}/config", "")
-        self.publish(f"nexa/{unit}/state", "")
+        self.publish(f"homeassistant/switch/lumora_{unit}/config", "")
+        self.publish(f"lumora/{unit}/state", "")
 
     def publish_state(self, unit, on):
-        self.publish(f"nexa/{unit}/state", "" if on is None else "ON" if on else "OFF")
+        self.publish(f"lumora/{unit}/state", "" if on is None else "ON" if on else "OFF")
 
     def on_connect(self, client, userdata, flags, reason_code, properties):
         if reason_code.is_failure:
             logger.warning("MQTT connection rejected: %s", reason_code)
             return
         try:
-            result, _ = client.subscribe("nexa/+/set")
+            result, _ = client.subscribe("lumora/+/set")
             if result != self.mqtt.MQTT_ERR_SUCCESS:
                 logger.warning("MQTT subscription failed: %s", result)
             self.sync(self)
-            self.publish("nexa/availability", "online")
+            self.publish("lumora/availability", "online")
         except Exception:
             logger.exception("Could not synchronize MQTT discovery and state")
 
@@ -105,7 +105,7 @@ class MqttBridge:
 
     def on_message(self, client, userdata, message):
         parts = message.topic.split("/")
-        if (len(parts) != 3 or parts[0] != "nexa" or parts[2] != "set"
+        if (len(parts) != 3 or parts[0] != "lumora" or parts[2] != "set"
                 or parts[1] not in {str(unit) for unit in range(16)}
                 or message.payload not in (b"ON", b"OFF")):
             logger.warning("Ignoring invalid MQTT command on %s", message.topic)

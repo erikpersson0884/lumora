@@ -3,7 +3,7 @@ import unittest
 from datetime import datetime
 from unittest.mock import Mock, call, patch
 
-from nexa_pi_controller import scheduler
+from lumora import scheduler
 
 
 class StopScheduler(BaseException):

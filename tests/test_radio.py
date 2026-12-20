@@ -5,7 +5,7 @@ from unittest.mock import Mock, call, patch
 os.environ.setdefault("SECRET_KEY", "test-secret-key")
 os.environ.setdefault("AUTH_PASSWORD", "test-password")
 
-from nexa_pi_controller import radio
+from lumora import radio
 
 
 class RadioTestCase(unittest.TestCase):

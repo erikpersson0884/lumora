@@ -26,6 +26,10 @@ class DataIsolationTestCase(unittest.TestCase):
                 }),
                 "nexa_users.sqlite3": "existing account data",
             }
+            files.update({
+                name.replace("nexa_", "lumora_", 1): contents
+                for name, contents in list(files.items())
+            })
             for name, contents in files.items():
                 (data / name).write_text(contents)
             env = os.environ.copy()
