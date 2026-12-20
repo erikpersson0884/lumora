@@ -11,10 +11,6 @@ from collections import deque
 from contextlib import ExitStack
 from unittest.mock import Mock, call, patch
 
-os.environ.setdefault("SECRET_KEY", "test-secret-key")
-os.environ.setdefault("AUTH_USERNAME", "admin")
-os.environ.setdefault("AUTH_PASSWORD", "test-password")
-
 from lumora import config, storage
 
 
@@ -31,6 +27,13 @@ def isolate_data(stack, directory):
         stack.enter_context(patch.object(config, name, path))
         if hasattr(storage, name):
             stack.enter_context(patch.object(storage, name, path))
+    for name, value in {
+        "SECRET_KEY": "test-secret-key",
+        "AUTH_USERNAME": "admin",
+        "AUTH_PASSWORD": "test-password",
+        "MQTT_ENABLED": False,
+    }.items():
+        stack.enter_context(patch.object(config, name, value))
     return paths
 
 

@@ -8,6 +8,28 @@ import unittest
 
 
 class DataIsolationTestCase(unittest.TestCase):
+    def test_webui_import_with_preloaded_unconfigured_config(self):
+        root = Path(__file__).resolve().parent.parent
+        with tempfile.TemporaryDirectory() as directory:
+            env = os.environ.copy()
+            env.pop("SECRET_KEY", None)
+            env.update({"DATA_DIR": directory, "GPIO_MODE": "mock", "MQTT_ENABLED": "false"})
+            script = """
+import sys
+from unittest.mock import patch
+sys.path.insert(0, "tests")
+with patch("dotenv.load_dotenv"):
+    from lumora import config
+    assert config.SECRET_KEY is None
+    import test_webui
+    assert config.SECRET_KEY is None
+"""
+            result = subprocess.run(
+                [sys.executable, "-c", script], cwd=root, env=env,
+                capture_output=True, text=True, timeout=60,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_webui_import_and_mutations_preserve_configured_data(self):
         root = Path(__file__).resolve().parent.parent
         with tempfile.TemporaryDirectory() as directory:

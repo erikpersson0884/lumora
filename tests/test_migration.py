@@ -91,8 +91,15 @@ assert webui.timers["schedules"][0]["id"] == "test"
 user = user_store.get_user_by_username(webui.USERS_FILE, "existing")
 assert user and user_store.verify_password(user, "original-password")
 """
-        result = subprocess.run([sys.executable, "-c", script], env=env, capture_output=True,
-                                text=True, timeout=30)
+        original_directory = Path.cwd()
+        try:
+            os.chdir(self.data)
+            result = subprocess.run(
+                [sys.executable, "-c", script], cwd=Path(__file__).resolve().parent.parent,
+                env=env, capture_output=True, text=True, timeout=30,
+            )
+        finally:
+            os.chdir(original_directory)
         self.assertEqual(result.returncode, 0, result.stderr)
 
 
