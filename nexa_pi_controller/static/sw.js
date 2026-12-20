@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nexa-control-v8';
+const CACHE_NAME = 'nexa-control-v9';
 const APP_SHELL = [
   '/static/app.css',
   '/static/app.js',
@@ -7,8 +7,13 @@ const APP_SHELL = [
   '/static/play_arrow_24dp_E3E3E3_FILL0_wght400_GRAD0_opsz24.svg',
   '/static/theme.js',
   '/static/material-symbols-settings.woff2',
-  '/static/logo.svg',
-  '/static/logo.png',
+  '/static/brand/favicon.ico',
+  '/static/brand/nexa-logo.svg',
+  '/static/brand/nexa-logo-16.png',
+  '/static/brand/nexa-logo-32.png',
+  '/static/brand/nexa-logo-square-180.png',
+  '/static/brand/nexa-logo-square-192.png',
+  '/static/brand/nexa-logo-square-512.png',
   '/static/manifest.webmanifest'
 ];
 

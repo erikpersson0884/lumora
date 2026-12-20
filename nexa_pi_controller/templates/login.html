@@ -5,15 +5,17 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
         <title>Sign in - Nexa Control</title>
-        <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='logo.svg') }}">
-        <link rel="icon" type="image/png" href="{{ url_for('static', filename='logo.png') }}">
+        {% include '_icons.html' %}
     </head>
 <body>
 <main class="auth-main">
     <form class="dialog auth-card" method="post">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="hidden" name="next" value="{{ request.args.get('next', '') }}">
-        <h1>Nexa Control</h1>
+        <div class="brand-heading">
+            <img src="{{ url_for('static', filename='brand/nexa-logo.svg') }}" width="40" height="40" alt="Nexa Control">
+            <h1>Nexa Control</h1>
+        </div>
         <p class="muted">Sign in to control your outlets.</p>
         {% if error %}<p class="auth-error">{{ error }}</p>{% endif %}
         <label for="username">Username</label>

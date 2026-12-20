@@ -7,11 +7,17 @@
   "orientation": "portrait",
   "lang": "en",
   "categories": ["utilities"],
-  "background_color": "#121417",
-  "theme_color": "#121417",
+  "background_color": "#0e1a13",
+  "theme_color": "#0e1a13",
   "icons": [
     {
-      "src": "/static/logo.png",
+      "src": "/static/brand/nexa-logo-square-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/static/brand/nexa-logo-square-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"

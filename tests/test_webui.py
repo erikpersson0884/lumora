@@ -5,6 +5,7 @@ import re
 import os
 import tempfile
 import time
+import struct
 import warnings
 from collections import deque
 from contextlib import ExitStack
@@ -78,13 +79,13 @@ class WebUiTestCase(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         html = response.get_data(as_text=True)
         self.assertIn(
-            '<link rel="icon" type="image/svg+xml" href="/static/logo.svg">',
+            '<link rel="icon" type="image/svg+xml" href="/static/brand/nexa-logo.svg">',
             html,
         )
-        self.assertIn(
-            '<link rel="icon" type="image/png" href="/static/logo.png">',
-            html,
-        )
+        for asset in ("favicon.ico", "nexa-logo-16.png", "nexa-logo-32.png",
+                      "nexa-logo-square-180.png"):
+            self.assertIn(f'href="/static/brand/{asset}"', html)
+        self.assertIn('width="40" height="40" alt="Nexa Control"', html)
         self.assertIn('id="outlet-list"', html)
         self.assertIn('id="timer-sheet"', html)
         self.assertIn('<h2 id="timer-sheet-title">All timers</h2>', html)
@@ -104,6 +105,14 @@ class WebUiTestCase(unittest.TestCase):
         response = self.client.get("/")
 
         self.assertIn('name="csrf-token"', response.get_data(as_text=True))
+
+    def test_login_displays_new_logo_and_favicons(self):
+        with self.client.session_transaction() as session:
+            session.clear()
+        html = self.client.get("/login").get_data(as_text=True)
+        self.assertIn('src="/static/brand/nexa-logo.svg" width="40" height="40" alt="Nexa Control"', html)
+        self.assertIn('href="/static/brand/favicon.ico"', html)
+        self.assertIn('href="/static/brand/nexa-logo-square-180.png"', html)
 
     def test_api_requires_authentication(self):
         with self.client.session_transaction() as session:
@@ -956,6 +965,14 @@ class WebUiTestCase(unittest.TestCase):
         with self.client.get("/static/manifest.webmanifest") as manifest:
             self.assertEqual(manifest.status_code, 200)
             self.assertEqual(manifest.mimetype, "application/manifest+json")
+            data = manifest.get_json()
+            self.assertEqual(data["theme_color"], "#0e1a13")
+            self.assertEqual(data["background_color"], "#0e1a13")
+            self.assertEqual(
+                [(icon["src"], icon["sizes"], icon["purpose"]) for icon in data["icons"]],
+                [("/static/brand/nexa-logo-square-192.png", "192x192", "any maskable"),
+                 ("/static/brand/nexa-logo-square-512.png", "512x512", "any maskable")],
+            )
 
         with self.client.get("/sw.js") as worker:
             self.assertEqual(worker.status_code, 200)
@@ -966,14 +983,21 @@ class WebUiTestCase(unittest.TestCase):
             )
 
     def test_logo_assets_are_served(self):
-        with self.client.get("/static/logo.svg") as svg:
+        with self.client.get("/static/brand/nexa-logo.svg") as svg:
             self.assertEqual(svg.status_code, 200)
             self.assertEqual(svg.mimetype, "image/svg+xml")
             self.assertTrue(svg.data.startswith(b"<svg"))
-        with self.client.get("/static/logo.png") as png:
-            self.assertEqual(png.status_code, 200)
-            self.assertEqual(png.mimetype, "image/png")
-            self.assertTrue(png.data)
+        for name, size in (("nexa-logo-16.png", 16), ("nexa-logo-32.png", 32),
+                           ("nexa-logo-square-180.png", 180), ("nexa-logo-square-192.png", 192),
+                           ("nexa-logo-square-512.png", 512)):
+            with self.subTest(asset=name), self.client.get(f"/static/brand/{name}") as png:
+                self.assertEqual(png.status_code, 200)
+                self.assertEqual(png.mimetype, "image/png")
+                self.assertEqual(png.data[:8], b"\x89PNG\r\n\x1a\n")
+                self.assertEqual(struct.unpack(">II", png.data[16:24]), (size, size))
+        with self.client.get("/static/brand/favicon.ico") as icon:
+            self.assertEqual(icon.status_code, 200)
+            self.assertTrue(icon.data)
 
     def test_device_list_returns_configured_devices_and_state(self):
         webui.state[0] = True

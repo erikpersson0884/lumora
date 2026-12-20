@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="nexa_pi_controller/static/brand/nexa-logo.svg" alt="Nexa Control" width="120">
+</p>
+
 <h1 align="center">Nexa Controller Pi</h1>
 
 <p align="center">

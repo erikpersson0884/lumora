@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200" role="img" aria-label="Nexa Control">
+  <rect width="200" height="200" rx="44" fill="#0e1a13"/>
+  <rect x="1" y="1" width="198" height="198" rx="43" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="2"/>
+  <path d="M120 73.4 A40 40 0 1 1 80 73.4" fill="none" stroke="#e8f0ea" stroke-width="12" stroke-linecap="round"/>
+  <path d="M100 58 V100" fill="none" stroke="#22c55e" stroke-width="12" stroke-linecap="round"/>
+  <path d="M160 86 A64 64 0 0 0 122 48" fill="none" stroke="#22c55e" stroke-width="8" stroke-linecap="round" stroke-opacity="0.8"/>
+  <path d="M175 81 A80 80 0 0 0 127 33" fill="none" stroke="#22c55e" stroke-width="8" stroke-linecap="round" stroke-opacity="0.5"/>
+</svg>

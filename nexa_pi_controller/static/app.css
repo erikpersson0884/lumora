@@ -50,6 +50,10 @@ button.danger { color:#fff; background:var(--danger); }
 .is-paused .pause-control-icon {
   mask-image:url('/static/play_arrow_24dp_E3E3E3_FILL0_wght400_GRAD0_opsz24.svg'); }
 .topbar { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:18px; }
+.topbar-title { min-width:0; }
+.brand-heading { display:flex; align-items:center; gap:10px; }
+.brand-heading img { flex:none; width:40px; height:40px; }
+.brand-heading h1 { font-size:22px; font-weight:700; letter-spacing:-.3px; color:var(--text); }
 h1 { margin:0; font-size:1.45rem; }
 h2 { margin:0 0 16px; font-size:1.2rem; }
 .summary, .muted, .subline { margin:2px 0 0; color:var(--muted); font-size:.9rem; }
@@ -303,6 +307,8 @@ body.view-appearance .settings-back-link { align-self:flex-start; margin-bottom:
 .auth-card > input:not([type=hidden]) { display:block; }
 .auth-card .primary { margin-top:16px; }
 .auth-card h1 { margin-bottom:6px; }
+.auth-card .brand-heading { margin-bottom:6px; }
+.auth-card .brand-heading h1 { margin-bottom:0; }
 .auth-error { padding:10px; border-radius:8px; color:#fff; background:var(--danger); }
 .action-button { display:inline-flex; align-items:center; justify-content:center; min-height:44px;
                  padding:10px 14px; border-radius:10px; background:var(--btn); color:var(--text);
