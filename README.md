@@ -70,6 +70,7 @@ Built with Python, Flask, Docker, and Raspberry Pi.
 - Map view: draw rooms on multiple floors, assign outlets to each room, then tap a room to switch its outlets. Existing maps become the Ground floor
 - Countdown timers ("turn off in 30 minutes")
 - Weekly schedules (time + days), which can be disabled or deleted
+- Pause all timers from the Timers page for a set number of hours and minutes (up to 7 days) or until resumed. Missed schedules are skipped and countdowns freeze, including across restarts
 - Save and remove custom themes under Settings → Color theme
 - Add Timers to the bottom navigation through Settings → Bottom navigation for quick access
 - Drag navigation items to reorder them in Settings → Bottom navigation; Settings is always shown
@@ -309,7 +310,7 @@ Hardware settings can be overridden with environment variables:
 
 # Testing
 
-Tests use Python's built-in `unittest` framework and are located in `tests/`. They cover the web UI and API, persistence, timer scheduling, radio transmission, and receiver decoding. GPIO operations are mocked, so no Raspberry Pi hardware is required.
+Tests use Python's built-in `unittest` framework and are located in `tests/`. They cover the web UI and API, persistence, timer scheduling, radio transmission, and receiver decoding. Web UI tests use temporary data files rather than the configured app data directory. GPIO operations are mocked, so no Raspberry Pi hardware is required.
 
 ```sh
 PYTHONPATH=. python3 -m unittest discover -s tests -v

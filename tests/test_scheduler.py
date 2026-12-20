@@ -68,6 +68,54 @@ class SchedulerTestCase(unittest.TestCase):
         self.assertIn("radio unavailable", str(output.call_args))
         save.assert_called_once_with()
 
+    def test_paused_scheduler_skips_schedules_and_keeps_countdowns(self):
+        timers = {
+            "pause": {"started_at": 900, "until": None},
+            "schedules": [{"id": "s1", "units": [1], "action": "on",
+                           "enabled": True, "time": "12:30", "days": [0]}],
+            "countdowns": [{"units": [2], "action": "off", "run_at": 950}],
+        }
+        apply, save = Mock(), Mock()
+        self.run_iterations(timers, apply, save, {}, iterations=2)
+        apply.assert_not_called()
+        save.assert_not_called()
+        self.assertEqual(timers["countdowns"][0]["run_at"], 950)
+
+    def test_expiry_freezes_only_until_deadline_and_skips_overlapping_minute(self):
+        now = datetime(2026, 11, 9, 12, 30, 40).timestamp()
+        timers = {
+            "pause": {"started_at": now - 120, "until": now - 10},
+            "schedules": [{"id": "s1", "time": "12:30", "days": [0]}],
+            "countdowns": [{"run_at": now - 100}],
+        }
+        last_fired = {}
+        self.assertTrue(scheduler.expire_pause(timers, now, last_fired))
+        self.assertNotIn("pause", timers)
+        self.assertEqual(timers["countdowns"][0]["run_at"], now + 10)
+        self.assertEqual(last_fired["s1"], "2026-11-09 12:30")
+        self.assertFalse(scheduler.expire_pause(timers, now, last_fired))
+
+    def test_scheduler_automatically_resumes_at_deadline(self):
+        now = datetime(2026, 11, 9, 12, 30, 40)
+        timestamp = now.timestamp()
+        timers = {
+            "pause": {"started_at": timestamp - 120, "until": timestamp - 10},
+            "schedules": [{"id": "s1", "units": [1], "action": "on",
+                           "enabled": True, "time": "12:30", "days": [0]}],
+            "countdowns": [{"units": [2], "action": "off", "run_at": timestamp - 100}],
+        }
+        apply, save = Mock(), Mock()
+        with patch.object(scheduler, "datetime", wraps=datetime) as clock, \
+                patch.object(scheduler.time, "time", return_value=timestamp), \
+                patch.object(scheduler.time, "sleep", side_effect=StopScheduler):
+            clock.now.return_value = now
+            with self.assertRaises(StopScheduler):
+                scheduler.scheduler(timers, apply, save, threading.Lock(), {})
+        self.assertNotIn("pause", timers)
+        self.assertEqual(timers["countdowns"][0]["run_at"], timestamp + 10)
+        apply.assert_not_called()
+        save.assert_called_once_with()
+
     def test_scheduler_logs_errors_and_keeps_running(self):
         timers = {"schedules": [], "countdowns": []}
         with patch("builtins.print") as output:

@@ -982,19 +982,57 @@ def switch_room(room_id, action):
 # ---------- Routes: timers ----------
 @app.get("/api/timers")
 def get_timers():
-    now = time.time()
     with timer_lock:
+        now = time.time()
+        if scheduler_module.expire_pause(timers, now, last_fired):
+            save_timers()
+        pause = timers.get("pause")
+        countdown_now = pause["started_at"] if pause else now
         schedules = [
             {**s, "names": device_names(s["units"])} for s in timers["schedules"]
         ]
         countdowns = [
             {**c, "names": device_names(c["units"]),
-             "remaining": max(0, int(c["run_at"] - now))}
+             "remaining": max(0, int(c["run_at"] - countdown_now))}
             for c in timers["countdowns"]
         ]
     schedules.sort(key=lambda s: s["time"])
     countdowns.sort(key=lambda c: c["run_at"])
-    return jsonify(schedules=schedules, countdowns=countdowns)
+    return jsonify(schedules=schedules, countdowns=countdowns, pause=pause)
+
+
+@app.put("/api/timers/pause")
+def set_timer_pause():
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or "minutes" not in data:
+        return jsonify(error="Provide minutes or null to pause until resumed"), 400
+    minutes = data["minutes"]
+    if minutes is not None and (type(minutes) is not int or not 1 <= minutes <= 10080):
+        return jsonify(error="Minutes must be between 1 and 10080"), 400
+    with timer_lock:
+        now = time.time()
+        if scheduler_module.expire_pause(timers, now, last_fired):
+            save_timers()
+        if timers.get("pause"):
+            return jsonify(error="Timers are already paused"), 409
+        timers["pause"] = {
+            "started_at": now,
+            "until": now + minutes * 60 if minutes is not None else None,
+        }
+        save_timers()
+    return jsonify(ok=True)
+
+
+@app.delete("/api/timers/pause")
+def clear_timer_pause():
+    with timer_lock:
+        now = time.time()
+        pause = timers.get("pause")
+        if pause:
+            end = min(now, pause["until"]) if pause["until"] is not None else now
+            scheduler_module.resume_pause(timers, end, now, last_fired)
+            save_timers()
+    return jsonify(ok=True)
 
 
 @app.post("/api/countdowns")
@@ -1009,11 +1047,15 @@ def add_countdown():
     if not isinstance(minutes, int) or not 1 <= minutes <= 1440:
         return jsonify(error="Minutes must be between 1 and 1440"), 400
     with timer_lock:
+        now = time.time()
+        if scheduler_module.expire_pause(timers, now, last_fired):
+            save_timers()
+        pause = timers.get("pause")
         timers["countdowns"].append({
             "id": uuid.uuid4().hex[:8],
             "units": units,
             "action": action,
-            "run_at": time.time() + minutes * 60,
+            "run_at": (pause["started_at"] if pause else now) + minutes * 60,
         })
         save_timers()
     return jsonify(ok=True)

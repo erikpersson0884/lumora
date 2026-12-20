@@ -1,8 +1,10 @@
-const CACHE_NAME = 'nexa-control-v7';
+const CACHE_NAME = 'nexa-control-v8';
 const APP_SHELL = [
   '/static/app.css',
   '/static/app.js',
   '/static/i18n.js',
+  '/static/pause_24dp_E3E3E3_FILL0_wght400_GRAD0_opsz24.svg',
+  '/static/play_arrow_24dp_E3E3E3_FILL0_wght400_GRAD0_opsz24.svg',
   '/static/theme.js',
   '/static/material-symbols-settings.woff2',
   '/static/logo.svg',

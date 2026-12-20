@@ -4,30 +4,51 @@ import unittest
 import re
 import os
 import tempfile
+import time
 import warnings
 from collections import deque
+from contextlib import ExitStack
 from unittest.mock import Mock, call, patch
 
 os.environ.setdefault("SECRET_KEY", "test-secret-key")
 os.environ.setdefault("AUTH_USERNAME", "admin")
 os.environ.setdefault("AUTH_PASSWORD", "test-password")
 
-from nexa_pi_controller import webui
+from nexa_pi_controller import config, storage
+
+
+def isolate_data(stack, directory):
+    paths = {
+        "DATA_DIR": directory,
+        "DEVICES_FILE": os.path.join(directory, "nexa_devices.json"),
+        "STATE_FILE": os.path.join(directory, "nexa_state.json"),
+        "TIMER_FILE": os.path.join(directory, "nexa_timers.json"),
+        "ROOMS_FILE": os.path.join(directory, "nexa_rooms.json"),
+        "USERS_FILE": os.path.join(directory, "nexa_users.sqlite3"),
+    }
+    for name, path in paths.items():
+        stack.enter_context(patch.object(config, name, path))
+        if hasattr(storage, name):
+            stack.enter_context(patch.object(storage, name, path))
+    return paths
+
+
+with tempfile.TemporaryDirectory() as startup_directory, ExitStack() as startup_stack:
+    isolate_data(startup_stack, startup_directory)
+    from nexa_pi_controller import webui
 
 
 class WebUiTestCase(unittest.TestCase):
     def setUp(self):
-        self.previous_users_file = webui.USERS_FILE
-        self.previous_username = webui.AUTH_USERNAME
-        self.previous_password = webui.AUTH_PASSWORD
-        self.addCleanup(setattr, webui, "USERS_FILE", self.previous_users_file)
-        self.addCleanup(setattr, webui, "AUTH_USERNAME", self.previous_username)
-        self.addCleanup(setattr, webui, "AUTH_PASSWORD", self.previous_password)
         self.user_directory = tempfile.TemporaryDirectory()
         self.addCleanup(self.user_directory.cleanup)
-        webui.USERS_FILE = os.path.join(self.user_directory.name, "users.sqlite3")
-        webui.AUTH_USERNAME = "admin"
-        webui.AUTH_PASSWORD = "test-password"
+        stack = ExitStack()
+        self.addCleanup(stack.close)
+        paths = isolate_data(stack, self.user_directory.name)
+        for name, path in paths.items():
+            stack.enter_context(patch.object(webui, name, path))
+        stack.enter_context(patch.object(webui, "AUTH_USERNAME", "admin"))
+        stack.enter_context(patch.object(webui, "AUTH_PASSWORD", "test-password"))
         webui.user_store.initialize(
             webui.USERS_FILE, webui.AUTH_USERNAME, webui.AUTH_PASSWORD
         )
@@ -1345,6 +1366,46 @@ class WebUiTestCase(unittest.TestCase):
             response = self.client.delete(f"/api/countdowns/{countdown_id}")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(webui.timers["countdowns"], [])
+
+    def test_pause_freezes_existing_and_new_countdowns_until_manual_resume(self):
+        start = time.time()
+        webui.timers["countdowns"] = [
+            {"id": "c1", "units": [0], "action": "off", "run_at": start + 300}
+        ]
+        with patch.object(webui, "save_timers"), patch.object(webui.time, "time") as clock:
+            clock.return_value = start
+            self.assertEqual(self.client.put("/api/timers/pause", json={"minutes": None}).status_code, 200)
+            clock.return_value = start + 100
+            self.assertEqual(self.client.get("/api/timers").json["countdowns"][0]["remaining"], 300)
+            self.assertEqual(self.client.post("/api/countdowns", json={
+                "units": [0], "action": "on", "minutes": 2,
+            }).status_code, 200)
+            self.assertEqual(
+                [c["remaining"] for c in self.client.get("/api/timers").json["countdowns"]],
+                [120, 300],
+            )
+            clock.return_value = start + 200
+            self.assertEqual(self.client.delete("/api/timers/pause").status_code, 200)
+            result = self.client.get("/api/timers").json
+        self.assertIsNone(result["pause"])
+        self.assertEqual([c["remaining"] for c in result["countdowns"]], [120, 300])
+
+    def test_timed_pause_expiry_and_validation(self):
+        start = time.time()
+        for value in (0, -1, 10081, True, "1"):
+            self.assertEqual(self.client.put("/api/timers/pause", json={"minutes": value}).status_code, 400)
+        self.assertEqual(self.client.put("/api/timers/pause", json={}).status_code, 400)
+        webui.timers["countdowns"] = [
+            {"id": "c1", "units": [0], "action": "off", "run_at": start + 300}
+        ]
+        with patch.object(webui, "save_timers"), patch.object(webui.time, "time") as clock:
+            clock.return_value = start
+            self.assertEqual(self.client.put("/api/timers/pause", json={"minutes": 2}).status_code, 200)
+            self.assertEqual(self.client.put("/api/timers/pause", json={"minutes": 1}).status_code, 409)
+            clock.return_value = start + 150
+            result = self.client.get("/api/timers").json
+        self.assertIsNone(result["pause"])
+        self.assertEqual(result["countdowns"][0]["remaining"], 270)
 
     def test_countdown_and_schedule_validation(self):
         self.assertEqual(self.client.post(

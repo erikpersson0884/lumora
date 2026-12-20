@@ -97,14 +97,16 @@
       <button id="all-off" class="secondary" type="button" aria-label="All off; double-press for all on" title="Double-press for all on">
         <span class="material-symbols-outlined" aria-hidden="true">power_settings_new</span> All off
       </button>
+      <button id="pause-timers" class="secondary" type="button" hidden><span class="pause-control-icon" aria-hidden="true"></span><span id="pause-timers-label">Pause timers</span></button>
       <button id="reorder-done" class="primary" type="button" hidden>Done</button>
     </div>
   </header>
   <section id="outlet-list" aria-live="polite"></section>
   <section id="timers-page" hidden>
-    <a id="timers-settings-back" class="settings-back-link" href="#settings">
+    <a id="timers-settings-back" class="settings-back-link" href="#settings" hidden>
       <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span> Settings
     </a>
+    <p id="timers-pause-status" class="muted" role="status" hidden></p>
     <div id="timers-page-list"></div>
     <button id="page-add-timer" class="add-card" type="button">＋ Add timer</button>
   </section>
@@ -427,6 +429,30 @@
       <button id="confirm-remove-theme" class="danger" type="button">Remove</button>
     </div>
   </div>
+</div>
+
+<div id="pause-timers-modal" class="overlay" hidden>
+  <form id="pause-timers-form" class="dialog" role="dialog" aria-modal="true" aria-labelledby="pause-timers-title">
+    <button class="close-button" type="button" data-close="pause-timers-modal" aria-label="Close">×</button>
+    <h2 id="pause-timers-title">Pause timers</h2>
+    <p class="muted">Schedules are skipped while paused; countdowns resume with their remaining time.</p>
+    <label for="pause-duration">Pause duration</label>
+    <select id="pause-duration">
+      <option value="indefinite">Until resumed</option>
+      <option value="timed">For a set time</option>
+    </select>
+    <div id="pause-minutes-field" hidden>
+      <label for="pause-hours">Hours</label>
+      <input id="pause-hours" type="number" min="0" max="168" value="0" disabled required>
+      <label for="pause-minutes">Minutes</label>
+      <input id="pause-minutes" type="number" min="0" max="59" value="0" disabled required>
+    </div>
+    <p id="pause-duration-error" class="auth-error" role="alert" hidden>Choose a duration between 1 minute and 7 days.</p>
+    <div class="dialog-actions">
+      <button class="secondary" type="button" data-close="pause-timers-modal">Cancel</button>
+      <button class="primary" type="submit">Pause timers</button>
+    </div>
+  </form>
 </div>
 
 <div id="timer-sheet" class="overlay sheet-overlay" hidden>

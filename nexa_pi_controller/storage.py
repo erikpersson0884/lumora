@@ -74,6 +74,8 @@ def load_timers():
             "schedules": data.get("schedules", []),
             "countdowns": data.get("countdowns", []),
         }
+        if data.get("pause") is not None:
+            timers["pause"] = data["pause"]
     except Exception:
         return {"schedules": [], "countdowns": []}
     migrated = _migrate_units(timers["schedules"])
@@ -84,12 +86,9 @@ def load_timers():
 
 
 def save_timers(timers):
-    try:
-        _ensure_data_dir()
-        with open(TIMER_FILE, "w") as f:
-            json.dump(timers, f)
-    except Exception:
-        pass
+    _ensure_data_dir()
+    with open(TIMER_FILE, "w") as f:
+        json.dump(timers, f)
 
 
 def load_map():

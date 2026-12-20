@@ -44,6 +44,11 @@ button:disabled { opacity:.55; cursor:wait; }
 button.primary { background:var(--primary); color:var(--accent-contrast, #fff); }
 button.secondary { background:var(--btn); box-shadow:inset 0 0 0 1px var(--surface-border, transparent); }
 button.danger { color:#fff; background:var(--danger); }
+#pause-timers:not([hidden]) { display:inline-flex; align-items:center; gap:6px; }
+.pause-control-icon { width:24px; height:24px; flex:none; background:currentColor;
+  mask:url('/static/pause_24dp_E3E3E3_FILL0_wght400_GRAD0_opsz24.svg') center / contain no-repeat; }
+.is-paused .pause-control-icon {
+  mask-image:url('/static/play_arrow_24dp_E3E3E3_FILL0_wght400_GRAD0_opsz24.svg'); }
 .topbar { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:18px; }
 h1 { margin:0; font-size:1.45rem; }
 h2 { margin:0 0 16px; font-size:1.2rem; }
@@ -136,6 +141,7 @@ input:focus, select:focus { outline:2px solid color-mix(in srgb, var(--primary) 
 .timer-row { display:flex; align-items:center; justify-content:space-between; gap:12px;
              min-height:68px; padding:12px 0; border-top:1px solid var(--line); }
 .timer-row button { flex-shrink:0; }
+#timers-pause-status:not([hidden]) { margin:0 0 12px; }
 .settings-list { display:flex; flex-direction:column; gap:18px; }
 .settings-group { display:flex; flex-direction:column; gap:8px; }
 .settings-group-title { margin:0 4px; color:var(--muted); font-size:.75rem;

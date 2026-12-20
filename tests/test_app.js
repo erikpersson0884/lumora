@@ -56,6 +56,10 @@ async function setup(t, {
     let response = {};
     if (url === '/api/devices' && options.method === 'GET') response = devices;
     if (url === '/api/timers' && options.method === 'GET') response = timers;
+    if (url === '/api/timers/pause' && options.method === 'PUT') {
+      timers.pause = {started_at: Date.now() / 1000, until: body.minutes === null ? null : Date.now() / 1000 + body.minutes * 60};
+    }
+    if (url === '/api/timers/pause' && options.method === 'DELETE') timers.pause = null;
     if (url === '/api/map' && options.method === 'GET') response = mapState;
     if (url === '/account/welcome/complete' && options.method === 'POST') response = {ok: true};
     if (url === '/api/map' && options.method === 'PUT') {
@@ -75,6 +79,56 @@ async function setup(t, {
   await settle();
   return {window, document: window.document, requests};
 }
+
+test('pause control supports timed and indefinite pauses and resuming', async t => {
+  const {window, document, requests} = await setup(t, {hash: '#timers'});
+  const button = document.getElementById('pause-timers');
+  assert.equal(button.hidden, false);
+  button.click();
+  assert.equal(document.getElementById('pause-timers-modal').hidden, false);
+  const duration = document.getElementById('pause-duration');
+  duration.value = 'timed';
+  duration.dispatchEvent(new window.Event('change'));
+  document.getElementById('pause-hours').value = '2';
+  document.getElementById('pause-minutes').value = '45';
+  submit(window, document.getElementById('pause-timers-form'));
+  await settle();
+  assert.deepEqual(requests.find(r => r.url === '/api/timers/pause').body, {minutes: 165});
+  assert.equal(button.textContent, 'Resume timers');
+  assert.equal(button.classList.contains('is-paused'), true);
+  assert.match(document.getElementById('timers-pause-status').textContent, /Timers paused until/);
+  button.click();
+  await settle();
+  assert.equal(button.textContent, 'Pause timers');
+  assert.equal(button.classList.contains('is-paused'), false);
+  duration.value = 'indefinite';
+  duration.dispatchEvent(new window.Event('change'));
+  button.click();
+  submit(window, document.getElementById('pause-timers-form'));
+  await settle();
+  const pauses = requests.filter(r => r.url === '/api/timers/pause' && r.method === 'PUT');
+  assert.deepEqual(pauses[1].body, {minutes: null});
+  assert.equal(document.getElementById('timers-pause-status').textContent, 'Timers paused until resumed');
+});
+
+test('timed pause rejects zero and more than seven days', async t => {
+  const {window, document, requests} = await setup(t, {hash: '#timers'});
+  document.getElementById('pause-timers').click();
+  const duration = document.getElementById('pause-duration');
+  duration.value = 'timed';
+  duration.dispatchEvent(new window.Event('change'));
+  const hours = document.getElementById('pause-hours');
+  const minutes = document.getElementById('pause-minutes');
+  assert.equal(hours.value, '0');
+  assert.equal(minutes.value, '0');
+  for (const [h, m] of [[0, 0], [168, 1]]) {
+    hours.value = String(h);
+    minutes.value = String(m);
+    submit(window, document.getElementById('pause-timers-form'));
+    assert.equal(document.getElementById('pause-duration-error').hidden, false);
+  }
+  assert.equal(requests.some(r => r.url === '/api/timers/pause'), false);
+});
 
 test('dynamic translations preserve whitespace and avoid retranslating Swedish text', async t => {
   const {window} = await setup(t);
@@ -577,9 +631,24 @@ test('settings links to the existing timers page', async t => {
   assert.equal(document.getElementById('page-title').textContent, 'Timers');
 
   assert.equal(document.getElementById('timers-settings-back').getAttribute('href'), '#settings');
+  assert.equal(document.getElementById('timers-settings-back').hidden, false);
   document.getElementById('timers-settings-back').click();
   assert.equal(document.getElementById('settings-page').hidden, false);
   assert.equal(document.getElementById('timers-page').hidden, true);
+});
+
+test('timers opened from the footer do not show a Settings back link', async t => {
+  const {document} = await setup(t, {footerViews: ['list', 'timers']});
+  document.getElementById('open-settings').click();
+  document.getElementById('settings-timers-link').click();
+  assert.equal(document.getElementById('timers-settings-back').hidden, false);
+  document.getElementById('open-timers').click();
+  assert.equal(document.getElementById('timers-settings-back').hidden, true);
+  document.getElementById('open-settings').click();
+  document.getElementById('open-timers').click();
+  assert.equal(document.getElementById('timers-settings-back').hidden, true);
+  const direct = await setup(t, {hash: '#timers'});
+  assert.equal(direct.document.getElementById('timers-settings-back').hidden, true);
 });
 
 test('settings navigation uses Material Symbols icons', async t => {

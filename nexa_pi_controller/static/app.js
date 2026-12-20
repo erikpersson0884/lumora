@@ -26,6 +26,7 @@ let settingsPage = location.hash === '#settings';
 let appearancePage = location.hash === '#appearance';
 let navigationPage = location.hash === '#navigation';
 let timersPage = location.hash === '#timers';
+let timersFromSettings = false;
 let toolsPage = location.hash === '#tools';
 let suppressTileClick = false;
 let allOffTimer = null;
@@ -200,7 +201,8 @@ function updateFooterViews() {
   renderDevices();
 }
 
-function showUtilityPage(page) {
+function showUtilityPage(page, fromSettings = false) {
+  timersFromSettings = page === 'timers' && fromSettings;
   settingsPage = page === 'settings';
   appearancePage = page === 'appearance';
   navigationPage = page === 'navigation';
@@ -437,6 +439,7 @@ function closeOverlay(id) {
     if (appearancePage && !remove.hidden) remove.focus();
   }
   if (id === 'timer-sheet') { timerUnit = null; timerSheetOpen = false; }
+  if (id === 'pause-timers-modal' && timersPage) document.getElementById('pause-timers').focus();
   if (id === 'editor-sheet') editing = null;
   if (id === 'room-modal') editingRoom = null;
   if (id === 'floor-modal') editingFloorId = null;
@@ -456,6 +459,7 @@ function timerSummary(unit) {
 }
 
 function nextTimerTime(unit) {
+  if (timerData.pause) return null;
   const now = new Date();
   let best = null;
   timerData.schedules.filter(s => s.enabled && s.units.includes(unit)).forEach(schedule => {
@@ -1032,6 +1036,7 @@ function renderDevices() {
     item.classList.toggle('active', item.dataset.previewView === viewMode);
   });
   document.getElementById('timers-page').hidden = !timersPage;
+  document.getElementById('timers-settings-back').hidden = !timersFromSettings;
   document.getElementById('tools-page').hidden = !toolsPage;
   document.getElementById('open-settings').setAttribute('aria-pressed',
     String(utilityPage && !toolsPage && !(timersPage && footerViews.includes('timers'))));
@@ -1051,6 +1056,10 @@ function renderDevices() {
         : navigationPage ? 'Choose which pages appear in the bottom bar.' : toolsPage ? 'View received commands'
         : `${devices.length} outlet${devices.length === 1 ? '' : 's'} · ${onCount} on`;
   document.getElementById('all-off').hidden = reorderMode || utilityPage;
+  const pauseButton = document.getElementById('pause-timers');
+  pauseButton.hidden = !timersPage;
+  pauseButton.classList.toggle('is-paused', Boolean(timerData.pause));
+  document.getElementById('pause-timers-label').textContent = timerData.pause ? 'Resume timers' : 'Pause timers';
   document.getElementById('reorder-done').hidden = !reorderMode;
   document.getElementById('view-bar').hidden = reorderMode;
   document.getElementById('open-timers').hidden = !footerViews.includes('timers');
@@ -1069,6 +1078,15 @@ function renderDevices() {
     document.getElementById('summary').textContent = `${count} timer${count === 1 ? '' : 's'}`;
     document.getElementById('all-off').hidden = true;
     document.getElementById('add-outlet').hidden = true;
+    const status = document.getElementById('timers-pause-status');
+    status.hidden = !timerData.pause;
+    status.replaceChildren();
+    if (timerData.pause) {
+      status.append(el('span', '', timerData.pause.until ? 'Timers paused until' : 'Timers paused until resumed'));
+      if (timerData.pause.until) {
+        status.append(document.createTextNode(` ${new Date(timerData.pause.until * 1000).toLocaleString()}`));
+      }
+    }
     renderTimerList(document.getElementById('timers-page-list'), null);
     return;
   }
@@ -1731,7 +1749,7 @@ document.getElementById('open-timers').onclick = () => showUtilityPage('timers')
 document.getElementById('open-tools').onclick = () => showUtilityPage('tools');
 document.getElementById('settings-timers-link').onclick = event => {
   event.preventDefault();
-  showUtilityPage('timers');
+  showUtilityPage('timers', true);
 };
 document.getElementById('timers-settings-back').onclick = event => {
   event.preventDefault();
@@ -1769,7 +1787,46 @@ document.getElementById('appearance-reset').onclick = resetAppearance;
 document.getElementById('appearance-remove').onclick = openRemoveTheme;
 document.getElementById('confirm-remove-theme').onclick = removeSavedTheme;
 document.getElementById('page-add-timer').onclick = () => openEditor('countdown');
-window.addEventListener('hashchange', () => {
+document.getElementById('pause-timers').onclick = async () => {
+  if (!timerData.pause) {
+    document.getElementById('pause-timers-modal').hidden = false;
+    document.getElementById('pause-duration-error').hidden = true;
+    document.getElementById('pause-duration').focus();
+    return;
+  }
+  try {
+    await api('DELETE', '/api/timers/pause');
+    await refreshTimers();
+  } catch (error) { showToast(`Failed: ${error.message}`); }
+};
+document.getElementById('pause-duration').onchange = event => {
+  const timed = event.target.value === 'timed';
+  document.getElementById('pause-minutes-field').hidden = !timed;
+  document.getElementById('pause-hours').disabled = !timed;
+  document.getElementById('pause-minutes').disabled = !timed;
+  document.getElementById('pause-duration-error').hidden = true;
+};
+document.getElementById('pause-timers-form').onsubmit = async event => {
+  event.preventDefault();
+  const timed = document.getElementById('pause-duration').value === 'timed';
+  const minutes = timed ? Number(document.getElementById('pause-hours').value) * 60
+    + Number(document.getElementById('pause-minutes').value) : null;
+  const errorMessage = document.getElementById('pause-duration-error');
+  errorMessage.hidden = !timed || (Number.isInteger(minutes) && minutes >= 1 && minutes <= 10080);
+  if (!errorMessage.hidden) return;
+  try {
+    await api('PUT', '/api/timers/pause', {minutes});
+    closeOverlay('pause-timers-modal');
+    await refreshTimers();
+  } catch (error) { showToast(`Failed: ${error.message}`); }
+};
+window.addEventListener('hashchange', event => {
+  if (new URL(event.newURL).hash !== location.hash) return;
+  if (location.hash === '#timers' && !timersPage) {
+    timersFromSettings = new URL(event.oldURL).hash === '#settings';
+  } else if (location.hash !== '#timers') {
+    timersFromSettings = false;
+  }
   settingsPage = location.hash === '#settings';
   appearancePage = location.hash === '#appearance';
   navigationPage = location.hash === '#navigation';

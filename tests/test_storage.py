@@ -39,6 +39,12 @@ class StorageTestCase(unittest.TestCase):
         self.assertEqual(storage.load_state(), state)
         self.assertEqual(storage.load_timers(), timers)
 
+    def test_timer_pause_survives_reload(self):
+        timers = {"schedules": [], "countdowns": [],
+                  "pause": {"started_at": 1000, "until": None}}
+        storage.save_timers(timers)
+        self.assertEqual(storage.load_timers(), timers)
+
     def test_map_round_trip_and_legacy_room_migration(self):
         self.data.mkdir()
         legacy_room = {"id": "r1", "name": "Hall", "x": 0, "y": 0, "w": 30, "h": 30, "units": []}
