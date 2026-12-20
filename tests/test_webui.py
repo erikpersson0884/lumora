@@ -86,7 +86,8 @@ class WebUiTestCase(unittest.TestCase):
         for asset in ("favicon.ico", "lumora-logo-16.png", "lumora-logo-32.png",
                       "lumora-logo-square-180.png"):
             self.assertIn(f'href="/static/brand/{asset}"', html)
-        self.assertIn('width="40" height="40" alt="Lumora"', html)
+        self.assertIn('<h1 id="page-title">Lumora</h1>', html)
+        self.assertNotIn('<img src="/static/brand/lumora-logo.svg"', html)
         self.assertIn('id="outlet-list"', html)
         self.assertIn('id="timer-sheet"', html)
         self.assertIn('<h2 id="timer-sheet-title">All timers</h2>', html)
