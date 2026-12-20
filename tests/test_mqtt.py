@@ -51,7 +51,7 @@ class MqttBridgeTests(unittest.TestCase):
             "availability_topic": "nexa/availability",
             "payload_on": "ON",
             "payload_off": "OFF",
-            "device": {"identifiers": ["nexa_controller"], "name": "Nexa Controller"},
+            "device": {"identifiers": ["nexa_controller"], "name": "Lumora"},
         })
         self.assertTrue(self.client.publish.call_args.kwargs["retain"])
         self.client.publish.reset_mock()

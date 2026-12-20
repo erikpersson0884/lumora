@@ -4,7 +4,7 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
-        <title>Sign in - Nexa Control</title>
+        <title>Sign in - Lumora</title>
         {% include '_icons.html' %}
     </head>
 <body>
@@ -13,8 +13,8 @@
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="hidden" name="next" value="{{ request.args.get('next', '') }}">
         <div class="brand-heading">
-            <img src="{{ url_for('static', filename='brand/nexa-logo.svg') }}" width="40" height="40" alt="Nexa Control">
-            <h1>Nexa Control</h1>
+            <img src="{{ url_for('static', filename='brand/nexa-logo.svg') }}" width="40" height="40" alt="Lumora">
+            <h1>Lumora</h1>
         </div>
         <p class="muted">Sign in to control your outlets.</p>
         {% if error %}<p class="auth-error">{{ error }}</p>{% endif %}

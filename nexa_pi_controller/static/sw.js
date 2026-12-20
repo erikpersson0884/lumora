@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nexa-control-v9';
+const CACHE_NAME = 'nexa-control-v10';
 const APP_SHELL = [
   '/static/app.css',
   '/static/app.js',

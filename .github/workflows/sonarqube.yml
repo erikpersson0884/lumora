@@ -53,7 +53,7 @@ jobs:
         with:
           args: >
             -Dsonar.projectKey=nexa-web
-            -Dsonar.projectName=nexa-web
+            -Dsonar.projectName=Lumora
             -Dsonar.sources=nexa_pi_controller
             -Dsonar.tests=tests
             -Dsonar.test.inclusions=tests/**/*.py,tests/**/*.js

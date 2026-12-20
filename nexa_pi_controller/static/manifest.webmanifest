@@ -1,6 +1,6 @@
 {
-  "name": "Nexa Control",
-  "short_name": "Nexa",
+  "name": "Lumora",
+  "short_name": "Lumora",
   "description": "Control Nexa outlets from a Raspberry Pi.",
   "start_url": "/",
   "display": "standalone",

@@ -201,7 +201,7 @@ test('welcome setup saves choices and offers the existing pairing flow', async t
   language.value = 'sv';
   language.dispatchEvent(new window.Event('change', {bubbles: true}));
   assert.equal(document.documentElement.lang, 'sv');
-  assert.equal(document.getElementById('welcome-title').textContent, 'Välkommen till Nexa Control');
+  assert.equal(document.getElementById('welcome-title').textContent, 'Välkommen till Lumora');
   document.getElementById('welcome-next').click();
   document.getElementById('welcome-theme').value = 'ocean';
   document.getElementById('welcome-next').click();
@@ -449,7 +449,7 @@ test('Escape cancels reorder without saving', async t => {
     .find(button => button.textContent === 'Reorder outlets').click();
   document.dispatchEvent(new window.KeyboardEvent('keydown', {key: 'Escape', bubbles: true}));
   await settle();
-  assert.equal(document.getElementById('page-title').textContent, 'Nexa Control');
+  assert.equal(document.getElementById('page-title').textContent, 'Lumora');
   assert.equal(requests.some(item => item.url === '/api/devices/order'), false);
 });
 
@@ -1752,7 +1752,7 @@ test('leaving the timers page by choosing a view shows outlets again', async t =
   document.querySelector('[data-view="list"]').click();
   assert.equal(document.getElementById('timers-page').hidden, true);
   assert.equal(document.getElementById('outlet-list').hidden, false);
-  assert.equal(document.getElementById('page-title').textContent, 'Nexa Control');
+  assert.equal(document.getElementById('page-title').textContent, 'Lumora');
 });
 
 test('user account actions open dialogs and submit role changes immediately', t => {

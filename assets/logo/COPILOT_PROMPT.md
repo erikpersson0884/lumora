@@ -1,4 +1,4 @@
-# Copilot prompt: switch the app logo to "Nexa Control" logo A (Power waves)
+# Copilot prompt: switch the app logo to "Lumora" logo A (Power waves)
 
 Copy everything in the block below into GitHub Copilot Chat (Agent mode if available),
 after copying the files from this package into your repo (see "File placement" at the bottom).
@@ -6,7 +6,7 @@ after copying the files from this package into your repo (see "File placement" a
 ---
 
 ```
-Replace the current app logo and icons with the new Nexa Control logo ("Power waves").
+Replace the current app logo and icons with the new Lumora logo ("Power waves").
 The new assets are already added to the repo under `assets/logo/` (svg/ and png/ folders
 plus favicon.ico). Do not redraw or modify the artwork; only wire the files in.
 
@@ -22,8 +22,8 @@ Tasks:
    Electron/Tauri/Capacitor/iOS/Android icon configs, Open Graph / meta tags, and any hardcoded
    <img> or inline <svg> logos. List them before changing anything.
 2. Header / in-app logo: use `assets/logo/svg/nexa-logo.svg` at 40px next to the text
-   "Nexa Control" (font-weight 700, 22px, letter-spacing -0.3px, color #e8f0ea). Keep the
-   existing layout, spacing and click behavior (e.g. link to home). Add alt text "Nexa Control".
+   "Lumora" (font-weight 700, 22px, letter-spacing -0.3px, color #e8f0ea). Keep the
+   existing layout, spacing and click behavior (e.g. link to home). Add alt text "Lumora".
 3. Favicon: set `favicon.ico` plus `png/nexa-logo-32.png` and `png/nexa-logo-16.png`,
    and `svg/nexa-logo.svg` as an SVG icon (`<link rel="icon" type="image/svg+xml" ...>`).
 4. Apple touch icon: `png/nexa-logo-square-180.png` (square, no rounded corners, the OS masks it).

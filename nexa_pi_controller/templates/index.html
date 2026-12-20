@@ -10,11 +10,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
 <meta name="csrf-token" content="{{ csrf_token() }}">
-<title>Nexa Control</title>
+<title>Lumora</title>
 </head>
 <body data-welcome-pending="{{ 'false' if current_user.welcome_completed else 'true' }}">
 <dialog id="welcome-dialog" class="dialog welcome-dialog" aria-labelledby="welcome-title">
-  <h2 id="welcome-title">Welcome to Nexa Control</h2>
+  <h2 id="welcome-title">Welcome to Lumora</h2>
   <section class="welcome-step" data-welcome-step="0">
     <p>Let's get you started. You can change these settings later.</p>
     <label for="welcome-language">Language</label>
@@ -73,8 +73,8 @@
     </a>
     <div class="topbar-title">
       <div class="brand-heading">
-        <img src="{{ url_for('static', filename='brand/nexa-logo.svg') }}" width="40" height="40" alt="Nexa Control">
-        <h1 id="page-title">Nexa Control</h1>
+        <img src="{{ url_for('static', filename='brand/nexa-logo.svg') }}" width="40" height="40" alt="Lumora">
+        <h1 id="page-title">Lumora</h1>
       </div>
       <p id="summary" class="summary">0 outlets · 0 on</p>
     </div>

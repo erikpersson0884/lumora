@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="nexa_pi_controller/static/brand/nexa-logo.svg" alt="Nexa Control" width="120">
+  <img src="nexa_pi_controller/static/brand/nexa-logo.svg" alt="Lumora" width="120">
 </p>
 
-<h1 align="center">Nexa Controller Pi</h1>
+<h1 align="center">Lumora</h1>
 
 <p align="center">
   A self-hosted controller for Nexa 433 MHz outlets, with rooms, countdowns, and weekly schedules.
@@ -50,7 +50,7 @@
 
 # About the project
 
-Nexa Controller Pi lets you switch Nexa self-learning outlets from your phone or laptop without the original remote. A cheap 433 MHz transmitter module is wired to a Raspberry Pi 5, and a Python/Flask app generates the Nexa signal directly on a GPIO pin and serves a simple web page on your local network.
+Lumora lets you switch Nexa self-learning outlets from your phone or laptop without the original remote. A cheap 433 MHz transmitter module is wired to a Raspberry Pi 5, and a Python/Flask app generates the Nexa signal directly on a GPIO pin and serves a simple web page on your local network.
 
 Nexa radio is one-way, but the app can listen for commands with a 433 MHz receiver and update the displayed state when a physical remote or another transmitter is used.
 
@@ -85,6 +85,8 @@ Built with Python, Flask, Docker, and Raspberry Pi.
 - Optional Bearer API key for trusted services that need to control the outlets
 
 ## Screenshots
+
+Screenshots show the earlier Nexa Control branding.
 
 | Dashboard | Timers |
 |---|---|
@@ -230,13 +232,13 @@ Create a `.env` file in the project directory for required secrets and local ove
 
 Enable the MQTT integration and discovery in Home Assistant, then set
 `MQTT_ENABLED=true` and the broker connection settings above. Each configured
-outlet appears as a switch under **Nexa Controller**. The app reconnects and
+outlet appears as a switch under **Lumora**. The app reconnects and
 republishes discovery and known states after broker disconnection; outlets
 without a known state remain unknown until switched or observed. Renumbering
 an outlet removes its old switch and creates a new one.
 
 The bridge uses the fixed `nexa/` and `homeassistant/switch/nexa_*/` topics;
-run only one Nexa controller per broker with these topics. MQTT commands can
+run only one Lumora instance per broker with these topics. MQTT commands can
 operate outlets without web authentication, so restrict broker access and topic
 permissions to trusted clients. Connections are unencrypted: use a trusted
 network or an encrypted tunnel. In Docker, `localhost` means the container, not
@@ -249,7 +251,7 @@ any required password change. It offers language, theme, view, and outlet
 pairing choices. Wizard completion is saved per account; language, theme, and
 view remain specific to the browser. Existing accounts are not shown the wizard.
 
-On the first launch, Nexa Control imports `AUTH_USERNAME` and `AUTH_PASSWORD`
+On the first launch, Lumora imports `AUTH_USERNAME` and `AUTH_PASSWORD`
 as the initial administrator and stores the password as a hash in
 `nexa_users.sqlite3` under `DATA_DIR`. Keep the account database with the rest
 of the persistent data. After this one-time import, changing those environment

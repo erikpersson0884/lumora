@@ -1048,10 +1048,10 @@ function renderDevices() {
   document.getElementById('page-title').textContent = reorderMode
     ? 'Reorder' : settingsPage ? 'Settings' : appearancePage ? 'Color theme'
       : navigationPage ? 'Bottom navigation' : toolsPage ? 'Tools'
-      : 'Nexa Control';
+      : 'Lumora';
   document.getElementById('summary').textContent = reorderMode
     ? 'Drag the handle or use the arrows'
-    : settingsPage ? 'Manage Nexa Control'
+    : settingsPage ? 'Manage Lumora'
       : appearancePage ? 'Choose a preset or create your own palette.'
         : navigationPage ? 'Choose which pages appear in the bottom bar.' : toolsPage ? 'View received commands'
         : `${devices.length} outlet${devices.length === 1 ? '' : 's'} · ${onCount} on`;

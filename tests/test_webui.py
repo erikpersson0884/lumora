@@ -78,6 +78,7 @@ class WebUiTestCase(unittest.TestCase):
 
         self.assertEqual(response.status_code, 200)
         html = response.get_data(as_text=True)
+        self.assertIn("<title>Lumora</title>", html)
         self.assertIn(
             '<link rel="icon" type="image/svg+xml" href="/static/brand/nexa-logo.svg">',
             html,
@@ -85,7 +86,7 @@ class WebUiTestCase(unittest.TestCase):
         for asset in ("favicon.ico", "nexa-logo-16.png", "nexa-logo-32.png",
                       "nexa-logo-square-180.png"):
             self.assertIn(f'href="/static/brand/{asset}"', html)
-        self.assertIn('width="40" height="40" alt="Nexa Control"', html)
+        self.assertIn('width="40" height="40" alt="Lumora"', html)
         self.assertIn('id="outlet-list"', html)
         self.assertIn('id="timer-sheet"', html)
         self.assertIn('<h2 id="timer-sheet-title">All timers</h2>', html)
@@ -110,7 +111,8 @@ class WebUiTestCase(unittest.TestCase):
         with self.client.session_transaction() as session:
             session.clear()
         html = self.client.get("/login").get_data(as_text=True)
-        self.assertIn('src="/static/brand/nexa-logo.svg" width="40" height="40" alt="Nexa Control"', html)
+        self.assertIn("<title>Sign in - Lumora</title>", html)
+        self.assertIn('src="/static/brand/nexa-logo.svg" width="40" height="40" alt="Lumora"', html)
         self.assertIn('href="/static/brand/favicon.ico"', html)
         self.assertIn('href="/static/brand/nexa-logo-square-180.png"', html)
 
@@ -966,6 +968,7 @@ class WebUiTestCase(unittest.TestCase):
             self.assertEqual(manifest.status_code, 200)
             self.assertEqual(manifest.mimetype, "application/manifest+json")
             data = manifest.get_json()
+            self.assertEqual((data["name"], data["short_name"]), ("Lumora", "Lumora"))
             self.assertEqual(data["theme_color"], "#0e1a13")
             self.assertEqual(data["background_color"], "#0e1a13")
             self.assertEqual(

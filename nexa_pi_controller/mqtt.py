@@ -72,7 +72,7 @@ class MqttBridge:
             "availability_topic": "nexa/availability",
             "payload_on": "ON",
             "payload_off": "OFF",
-            "device": {"identifiers": ["nexa_controller"], "name": "Nexa Controller"},
+            "device": {"identifiers": ["nexa_controller"], "name": "Lumora"},
         }
         self.publish(f"homeassistant/switch/nexa_{unit}/config", json.dumps(discovery))
 
